@@ -99,12 +99,17 @@ public class MonolithBehaviorTests {
     int consumerId = createConsumer();
     String history = "/orders?consumerId=" + consumerId;
     assertThat(get(history).jsonPath().getList("$")).isEmpty();
-    int orderId = createOrder(consumerId, createRestaurant());
+    int restaurantId = createRestaurant();
+    int orderId = createOrder(consumerId, restaurantId);
+    int otherConsumerId = createConsumer();
+    int otherOrderId = createOrder(otherConsumerId, restaurantId);
     String order = "/orders/" + orderId;
     Eventually.eventually(() -> {
       Response approved = get(order);
       assertUnassignedOrder(approved, orderId, "APPROVED", "24.68");
       assertThat(get(history).jsonPath().getList("$")).containsExactly(approved.jsonPath().getMap("$"));
+      assertThat(get("/orders?consumerId=" + otherConsumerId).jsonPath().getList("orderId"))
+              .containsExactly(otherOrderId);
     });
     assertError(request().post(order + "/ready"), order + "/ready", 409,
             "State Transition Error", "current state: APPROVED");
