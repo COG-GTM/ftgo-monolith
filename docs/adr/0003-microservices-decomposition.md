@@ -70,6 +70,8 @@ C4Container
 
 The schemas share a MySQL server in the proposed local topology; they do not share credentials or service-to-service queries. Health, correlation IDs and compatible error/JSON handling may use a shared `ftgo-service-runtime` library, not another deployable. The gateway's `ftgo.routing.<context>=monolith|service` switch governs public routes; the monolith's `ftgo.integration.<context>=in-process|remote` switch governs calls from contexts still running there. Selectors must reject inconsistent routing and integration states. Never write to two stores for the same context. Dashboard and Swagger assets, `/api/tracking/**` and `/config/sentry` stay on the monolith.
 
+The gateway owns the published public API specification for the opt-in topology and must serve it at the existing public spec URL. Keep it aligned with the public contract and independent of which handlers the monolith still registers; verify route coverage before retiring each fallback. The direct monolith retains its existing Swagger behavior.
+
 | Context | Tables owned after cutover | Boundary change |
 | --- | --- | --- |
 | Consumer | `consumers`, `hibernate_sequence` | Order validates eligibility through a Consumer port; initialize the target sequence beyond imported IDs. |
