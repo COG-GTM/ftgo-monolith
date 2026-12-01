@@ -48,7 +48,7 @@ C4Container
         ContainerDb(udb, "ftgo_courier", "MySQL schema", "Couriers and planned actions")
         ContainerDb(odb, "ftgo_order", "MySQL schema", "Orders and line items")
     }
-    Rel(client, gateway, "Existing dashboard and API", "HTTP/JSON locally, legacy unauthenticated API")
+    Rel(client, gateway, "Existing dashboard and API", "HTTP/JSON locally, caller authorization or ARB-approved demo exception")
     Rel(client, sentry, "Browser telemetry", "HTTPS, public DSN")
     Rel(gateway, monolith, "Default routes and dashboard, Swagger, tracking", "Private HTTP/JSON, scoped service identity")
     Rel(gateway, consumer, "Public consumer routes", "Private HTTP/JSON, scoped service identity")
@@ -102,6 +102,7 @@ Order history reads its projection set-wise with no per-order HTTP calls. A Cour
 - **Encryption and secrets:** Local MySQL volume encryption and enforced JDBC TLS are not guaranteed. Hosted encryption at rest/in transit and key ownership are unresolved. Scope DB users to their own schema, inject credentials through runtime configuration and exclude secrets from source, logs and artifacts.
 - **Audit:** Propagate correlation IDs across gateway and services and capture them in cutover evidence. Keep monolith API tracking in place. Before enabling service routes, agree and verify how gateway/service traffic is tracked without counting monolith requests twice or silently undercounting dashboard traffic. Confirm retention and redaction; require replacement observability before retiring fallback wiring.
 - **Operator access:** The monolith does not enforce operator authorization on tracking APIs. The gateway must restrict `/api/tracking/**` to authorized operators before exposing it, including the dashboard's log requests. If ARB explicitly approves leaving this gap open for a demo, limit that exception to isolated synthetic-data use and keep direct access to the monolith private.
+- **Resource authorization:** Current Order, Courier and Consumer APIs trust caller-supplied IDs without checking ownership. Before enabling these routes, the gateway must authenticate callers and enforce resource ownership or a permitted role, delegating resource checks to the owner where needed; direct backend access must not bypass this control. Otherwise ARB must explicitly accept an isolated synthetic-data demo exception. Verify cross-owner reads, order mutations and courier updates are denied without the exception.
 - **Policy:** No new cloud resource or hosted region is selected here, so no specific infrastructure exception is requested. Reassess against approved infrastructure policy when hosting is proposed; no approval or policy waiver is assumed.
 
 ## Cost
@@ -139,7 +140,7 @@ Order history reads its projection set-wise with no per-order HTTP calls. A Cour
 
 ## Policy exceptions requested
 
-None.
+None requested. An exception for the existing public-path authorization gaps would need explicit ARB approval before any isolated synthetic-data demo that leaves them open. It would not waive private service authentication.
 
 ## Consequences
 
