@@ -57,10 +57,10 @@ C4Container
     Rel(gateway, order, "Public order routes", "Private HTTP/JSON, scoped service identity")
     Rel(monolith, consumer, "Remote adapter after Consumer cutover", "Private HTTP/JSON, scoped service identity")
     Rel(monolith, restaurant, "Remote adapter after Restaurant cutover", "Private HTTP/JSON, scoped service identity")
-    Rel(monolith, courier, "Assign deliveries and read order actions after Courier cutover", "Private HTTP/JSON, scoped service identity")
+    Rel(monolith, courier, "Assign deliveries and reconcile order actions after Courier cutover", "Private HTTP/JSON, scoped service identity")
     Rel(order, consumer, "Validate order eligibility", "Private HTTP/JSON, scoped service identity")
     Rel(order, restaurant, "Read menu and restaurant details", "Private HTTP/JSON, scoped service identity")
-    Rel(order, courier, "Assign or release deliveries and read order actions", "Private HTTP/JSON, scoped service identity")
+    Rel(order, courier, "Assign or release deliveries and reconcile order actions", "Private HTTP/JSON, scoped service identity")
     Rel(monolith, mdb, "Read and write legacy data", "JDBC, monolith DB credentials")
     Rel(consumer, cdb, "Own data and migrations", "JDBC, Consumer DB credentials")
     Rel(restaurant, rdb, "Own data and migrations", "JDBC, Restaurant DB credentials")
@@ -80,14 +80,16 @@ The schemas share a MySQL server in the proposed local topology; they do not sha
 
 Retain same-owner foreign keys and independent migration histories. Keep the legacy cross-owner foreign keys during local refactors. At Restaurant and Courier cutovers, version the replacement of live cross-owner constraints once readers use IDs/ports and the rollback bridge is ready. Do not keep a foreign key on a live writer if the referenced IDs can exist only in a remote schema. Verify newly issued IDs, including Courier and Restaurant IDs used by monolith Order, and reconcile IDs and references on reverse-copy.
 
-Order reads delivery actions through a Courier action-read port keyed by assigned courier ID and order ID. Its local adapter preserves `Courier.actionsForDelivery`; its remote adapter reads the same ordered, per-order action types and timestamps from Courier's private API after row 16, whether Order is still in the monolith or runs independently. Do not read the old Courier tables after ownership moves or expose the action-read operation at the gateway. Every response assembled by `OrderController.makeGetOrderResponse` preserves `courierActions` and derives `estimatedDeliveryTime` from the first `DROPOFF` action's time, or `null` if none. An unassigned order still has `null` actions and ETA; an assigned order with no actions has an empty list and `null` ETA.
+Order reads delivery actions through a Courier action-read port keyed by assigned courier ID and order ID. Its local adapter preserves `Courier.actionsForDelivery` before Courier cutover. From row 16, both monolith Order and standalone Order serve order responses from a read-only projection in Order's active store, with Courier as the source of truth. Seed and verify the projection at cutover; update it idempotently with acknowledged assignment or release results through row 14's durable workflow. Use Courier's private action-read API for backfill and bounded reconciliation, not on the order history request path. Do not query legacy Courier tables or expose the private read at the gateway.
+
+Order history reads its projection set-wise with no per-order HTTP calls. A Courier outage does not block history with verified projections. For an affected order whose projection is missing or known inconsistent, map the read to the approved dependency error behavior and reconcile asynchronously with bounded retries; never substitute an empty list or guessed ETA. Every response assembled by `OrderController.makeGetOrderResponse` preserves `courierActions` and derives `estimatedDeliveryTime` from the first `DROPOFF` action's time, or `null` if none. An unassigned order still has `null` actions and ETA; an assigned order with a verified empty action set has an empty list and `null` ETA.
 
 ## Non-functional requirements
 
 | Requirement | Target and evidence |
 | --- | --- |
 | Public behavior | Row 02 characterization tests and existing end-to-end tests must pass against the direct monolith, gateway in all-monolith mode, each mixed-mode cutover, and gateway in all-services mode. Verify dashboard, status and error semantics as well as success paths. |
-| Courier action-read parity | Extend row 02's delivery characterization from `AbstractEndToEndTests.assertOrderAssignedToCourier`: after acceptance, verify the public order response has the same ordered `PICKUP` and `DROPOFF` actions and timestamps, with ETA equal to the drop-off time. Exercise unassigned and empty-action responses and ensure actions for another order are excluded. Apply the same checks in row 16 with monolith Order on remote Courier and again in rows 17–18 with standalone Order. |
+| Courier action-read parity | Extend row 02's delivery characterization from `AbstractEndToEndTests.assertOrderAssignedToCourier`: after acceptance, verify the public order response has the same ordered `PICKUP` and `DROPOFF` actions and timestamps, with ETA equal to the drop-off time. Exercise unassigned and empty-action responses and ensure actions for another order are excluded. Apply the same checks in row 16 with monolith Order on remote Courier and again in rows 17–18 with standalone Order. Verify a multi-order history makes no Courier calls, succeeds with verified projections during a Courier outage, and does not silently omit actions when reconciliation is pending. |
 | Availability SLO | TBD — owner to confirm before ARB. Measure availability and dependency failures for both serving paths. |
 | Latency and peak load | TBD — owner to confirm before ARB. Compare measured p95 against the same monolith workload; budget gateway and bounded downstream call time separately. |
 | RPO and RTO | TBD — owner to confirm before ARB. Cutover and rollback must prove no acknowledged writes disappear: quiesce writes, verify synchronization and record the full recovery duration, including reconciliation. |
@@ -130,7 +132,7 @@ Order reads delivery actions through a Courier action-read port keyed by assigne
 | 14 | Define durable assignment intent, idempotency, timeouts and reconciliation for duplicate, lost-response, partial-write and conflict cases. Keep the local path default; no broker (03, 07, 08). |
 | 15 | Stand up private Courier with remote assignment and action-read adapters in dark mode; prove assignment recovery, location, availability, workload and delivery behavior over HTTP and MySQL (10, 14). |
 | 16 | Rehearse and authorize Courier cutover; reconcile outstanding assignments, replace live cross-owner foreign keys and verify monolith Order with new IDs (13, 15). |
-| 17 | Stand up private Order in dark mode using contract-backed downstream adapters (03, 10, 14–16). |
+| 17 | Stand up private Order in dark mode, using contract-backed downstream adapters and preserving the action projection in Order's own schema (03, 10, 14–16). |
 | 18 | Rehearse and authorize Order cutover after full-graph parity, errors and latency checks; keep the direct monolith fallback (17). |
 | 19 | Retire fallback wiring per context only after the rollback window, tested recovery, retention approval and replacement observability; re-triage each removal (18 and rollback-window exit). |
 
