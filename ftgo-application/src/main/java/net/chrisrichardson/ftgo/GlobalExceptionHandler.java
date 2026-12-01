@@ -1,6 +1,6 @@
 package net.chrisrichardson.ftgo;
 
-import net.chrisrichardson.ftgo.common.ErrorResponse;
+import net.chrisrichardson.ftgo.api.web.ErrorResponse;
 import net.chrisrichardson.ftgo.common.UnsupportedStateTransitionException;
 import net.chrisrichardson.ftgo.courierservice.domain.CourierNotFoundException;
 import net.chrisrichardson.ftgo.domain.NoCourierAvailableException;

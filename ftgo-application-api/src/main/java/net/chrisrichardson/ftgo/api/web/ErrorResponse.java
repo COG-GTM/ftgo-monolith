@@ -1,4 +1,4 @@
-package net.chrisrichardson.ftgo.common;
+package net.chrisrichardson.ftgo.api.web;
 
 import java.time.LocalDateTime;
 

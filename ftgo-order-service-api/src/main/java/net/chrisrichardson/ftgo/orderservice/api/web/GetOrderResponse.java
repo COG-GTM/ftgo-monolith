@@ -1,4 +1,4 @@
-package net.chrisrichardson.ftgo.orderservice.web;
+package net.chrisrichardson.ftgo.orderservice.api.web;
 
 import net.chrisrichardson.ftgo.common.Money;
 import net.chrisrichardson.ftgo.domain.Action;
