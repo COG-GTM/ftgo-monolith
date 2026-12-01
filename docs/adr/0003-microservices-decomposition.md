@@ -57,10 +57,10 @@ C4Container
     Rel(gateway, order, "Public order routes", "Private HTTP/JSON, scoped service identity")
     Rel(monolith, consumer, "Remote adapter after Consumer cutover", "Private HTTP/JSON, scoped service identity")
     Rel(monolith, restaurant, "Remote adapter after Restaurant cutover", "Private HTTP/JSON, scoped service identity")
-    Rel(monolith, courier, "Remote adapter after Courier cutover", "Private HTTP/JSON, scoped service identity")
+    Rel(monolith, courier, "Assign deliveries and read order actions after Courier cutover", "Private HTTP/JSON, scoped service identity")
     Rel(order, consumer, "Validate order eligibility", "Private HTTP/JSON, scoped service identity")
     Rel(order, restaurant, "Read menu and restaurant details", "Private HTTP/JSON, scoped service identity")
-    Rel(order, courier, "Assign or release a delivery", "Private HTTP/JSON, scoped service identity")
+    Rel(order, courier, "Assign or release deliveries and read order actions", "Private HTTP/JSON, scoped service identity")
     Rel(monolith, mdb, "Read and write legacy data", "JDBC, monolith DB credentials")
     Rel(consumer, cdb, "Own data and migrations", "JDBC, Consumer DB credentials")
     Rel(restaurant, rdb, "Own data and migrations", "JDBC, Restaurant DB credentials")
@@ -74,17 +74,20 @@ The schemas share a MySQL server in the proposed local topology; they do not sha
 | --- | --- | --- |
 | Consumer | `consumers`, `hibernate_sequence` | Order validates eligibility through a Consumer port; initialize the target sequence beyond imported IDs. |
 | Restaurant | `restaurants`, `restaurant_menu_items` | Order reads a menu through a Restaurant port and retains the order's restaurant name and pickup coordinates for the public read model and delivery scheduling. |
-| Courier | `courier`, `courier_actions` | Assignment belongs to Courier; `Action.order` becomes `orderId` in the service schema. |
+| Courier | `courier`, `courier_actions` | Courier owns assignment and reads of per-order actions; `Action.order` becomes `orderId` in the service schema. |
 | Order | `orders`, `order_line_items` | Replace Restaurant and Courier associations with IDs in the service schema; consumer already uses an ID. |
 | Monolith | `api_request_log` | Retain operational tracking for requests served by the monolith. The log does not represent all requests after cutover. |
 
 Retain same-owner foreign keys and independent migration histories. Keep the legacy cross-owner foreign keys during local refactors. At Restaurant and Courier cutovers, version the replacement of live cross-owner constraints once readers use IDs/ports and the rollback bridge is ready. Do not keep a foreign key on a live writer if the referenced IDs can exist only in a remote schema. Verify newly issued IDs, including Courier and Restaurant IDs used by monolith Order, and reconcile IDs and references on reverse-copy.
+
+Order reads delivery actions through a Courier action-read port keyed by assigned courier ID and order ID. Its local adapter preserves `Courier.actionsForDelivery`; its remote adapter reads the same ordered, per-order action types and timestamps from Courier's private API after row 16, whether Order is still in the monolith or runs independently. Do not read the old Courier tables after ownership moves or expose the action-read operation at the gateway. Every response assembled by `OrderController.makeGetOrderResponse` preserves `courierActions` and derives `estimatedDeliveryTime` from the first `DROPOFF` action's time, or `null` if none. An unassigned order still has `null` actions and ETA; an assigned order with no actions has an empty list and `null` ETA.
 
 ## Non-functional requirements
 
 | Requirement | Target and evidence |
 | --- | --- |
 | Public behavior | Row 02 characterization tests and existing end-to-end tests must pass against the direct monolith, gateway in all-monolith mode, each mixed-mode cutover, and gateway in all-services mode. Verify dashboard, status and error semantics as well as success paths. |
+| Courier action-read parity | Extend row 02's delivery characterization from `AbstractEndToEndTests.assertOrderAssignedToCourier`: after acceptance, verify the public order response has the same ordered `PICKUP` and `DROPOFF` actions and timestamps, with ETA equal to the drop-off time. Exercise unassigned and empty-action responses and ensure actions for another order are excluded. Apply the same checks in row 16 with monolith Order on remote Courier and again in rows 17–18 with standalone Order. |
 | Availability SLO | TBD — owner to confirm before ARB. Measure availability and dependency failures for both serving paths. |
 | Latency and peak load | TBD — owner to confirm before ARB. Compare measured p95 against the same monolith workload; budget gateway and bounded downstream call time separately. |
 | RPO and RTO | TBD — owner to confirm before ARB. Cutover and rollback must prove no acknowledged writes disappear: quiesce writes, verify synchronization and record the full recovery duration, including reconciliation. |
@@ -117,7 +120,7 @@ Retain same-owner foreign keys and independent migration histories. Keep the leg
 | 04 | Extract wire contracts without JPA dependencies or public drift (02). |
 | 05 | Put Consumer ownership and validation behind a local port (04). |
 | 06 | Put Restaurant behind a local catalog port, with IDs, snapshots and compatible backfill where needed (04). |
-| 07 | Put Courier behind local ports, use scalar cross-owner IDs and retain the single-DB transaction (06). |
+| 07 | Put Courier assignment and action reads behind local ports, use scalar cross-owner IDs and retain the single-DB transaction (06). |
 | 08 | Add typed, local-by-default selectors; no gateway or remote calls (05–07). |
 | 09 | Stand up private Consumer, scoped schema and remote validation adapter with local defaults (03, 08). |
 | 10 | Add opt-in dark gateway; route every allowlisted public request to the monolith by default (03, 08). |
@@ -125,7 +128,7 @@ Retain same-owner foreign keys and independent migration histories. Keep the leg
 | 12 | Stand up private Restaurant and remote catalog in dark mode; prove menu, name and coordinate parity (03, 06, 10). |
 | 13 | Rehearse and authorize Restaurant cutover; replace the live cross-owner foreign key and test service-only IDs through monolith Order (11, 12). |
 | 14 | Define durable assignment intent, idempotency, timeouts and reconciliation for duplicate, lost-response, partial-write and conflict cases. Keep the local path default; no broker (03, 07, 08). |
-| 15 | Stand up private Courier in dark mode; prove assignment recovery, location, availability, workload and delivery behavior over HTTP and MySQL (10, 14). |
+| 15 | Stand up private Courier with remote assignment and action-read adapters in dark mode; prove assignment recovery, location, availability, workload and delivery behavior over HTTP and MySQL (10, 14). |
 | 16 | Rehearse and authorize Courier cutover; reconcile outstanding assignments, replace live cross-owner foreign keys and verify monolith Order with new IDs (13, 15). |
 | 17 | Stand up private Order in dark mode using contract-backed downstream adapters (03, 10, 14–16). |
 | 18 | Rehearse and authorize Order cutover after full-graph parity, errors and latency checks; keep the direct monolith fallback (17). |
