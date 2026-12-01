@@ -126,8 +126,16 @@ public class MonolithBehaviorTests {
       int assignedCourier = accepted.jsonPath().getInt("assignedCourier");
       assertThat(assignedCourier).isPositive();
       assertDeliveryPlan(accepted, assignedCourier, eta);
-      assertThat(get("/couriers/" + assignedCourier).jsonPath().getList("plan.actions"))
-              .containsAll(accepted.jsonPath().getList("courierActions"));
+      String assignedCourierPath = "/couriers/" + assignedCourier;
+      Response courierDetails = get(assignedCourierPath);
+      List<Map<String, Object>> courierActions = courierDetails.jsonPath().getList("plan.actions");
+      assertThat(courierActions).containsAll(accepted.jsonPath().getList("courierActions"));
+      int plannedPickups = (int) courierActions.stream().filter(action -> "PICKUP".equals(action.get("type"))).count();
+      assertThat(plannedPickups).isPositive();
+      courierDetails.then().body("activeDeliveryCount", equalTo(plannedPickups));
+      get(assignedCourierPath + "/workload").then()
+              .body("courierId", equalTo(assignedCourier))
+              .body("activeDeliveries", equalTo(plannedPickups));
 
       assertTransition(order, orderId, "preparing", "PREPARING", assignedCourier, eta);
       assertTransition(order, orderId, "ready", "READY_FOR_PICKUP", assignedCourier, eta);
