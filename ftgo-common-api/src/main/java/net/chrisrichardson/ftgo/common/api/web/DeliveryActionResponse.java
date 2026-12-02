@@ -3,18 +3,22 @@ package net.chrisrichardson.ftgo.common.api.web;
 import java.time.LocalDateTime;
 
 public class DeliveryActionResponse {
-  private String type;
+  public enum Type {
+    PICKUP, DROPOFF
+  }
+
+  private Type type;
   private LocalDateTime time;
 
   private DeliveryActionResponse() {
   }
 
-  public DeliveryActionResponse(String type, LocalDateTime time) {
+  public DeliveryActionResponse(Type type, LocalDateTime time) {
     this.type = type;
     this.time = time;
   }
 
-  public String getType() {
+  public Type getType() {
     return type;
   }
 

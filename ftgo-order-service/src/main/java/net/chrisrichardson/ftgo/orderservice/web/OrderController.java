@@ -81,7 +81,8 @@ public class OrderController {
             order.getAssignedCourier() == null ? null : order.getAssignedCourier().getId(),
             courierActions == null ? null : courierActions.stream()
                     .map(action -> new DeliveryActionResponse(
-                            action.getType() == null ? null : action.getType().name(), action.getTime()))
+                            action.getType() == null ? null : DeliveryActionResponse.Type.valueOf(action.getType().name()),
+                            action.getTime()))
                     .collect(toList()),
             estimatedDelivery
     );

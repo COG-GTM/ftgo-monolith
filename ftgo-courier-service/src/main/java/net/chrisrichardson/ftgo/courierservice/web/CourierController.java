@@ -70,7 +70,8 @@ public class CourierController {
     List<Action> actions = plan.getActions();
     return new CourierResponse.Plan(actions == null ? null : actions.stream()
             .map(action -> new DeliveryActionResponse(
-                    action.getType() == null ? null : action.getType().name(), action.getTime()))
+                    action.getType() == null ? null : DeliveryActionResponse.Type.valueOf(action.getType().name()),
+                    action.getTime()))
             .collect(toList()));
   }
 
