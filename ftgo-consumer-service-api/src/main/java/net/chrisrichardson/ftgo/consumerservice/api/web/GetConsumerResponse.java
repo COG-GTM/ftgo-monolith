@@ -1,15 +1,15 @@
 package net.chrisrichardson.ftgo.consumerservice.api.web;
 
-import net.chrisrichardson.ftgo.common.PersonName;
+import net.chrisrichardson.ftgo.common.api.web.PersonNameResponse;
 
 public class GetConsumerResponse extends CreateConsumerResponse {
-  private PersonName name;
+  private PersonNameResponse name;
 
-  public PersonName getName() {
+  public PersonNameResponse getName() {
     return name;
   }
 
-  public GetConsumerResponse(PersonName name) {
+  public GetConsumerResponse(PersonNameResponse name) {
 
     this.name = name;
   }

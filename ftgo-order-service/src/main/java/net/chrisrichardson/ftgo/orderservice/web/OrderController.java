@@ -1,5 +1,6 @@
 package net.chrisrichardson.ftgo.orderservice.web;
 
+import net.chrisrichardson.ftgo.common.api.web.DeliveryActionResponse;
 import net.chrisrichardson.ftgo.domain.*;
 import net.chrisrichardson.ftgo.orderservice.api.web.CreateOrderRequest;
 import net.chrisrichardson.ftgo.orderservice.api.web.CreateOrderResponse;
@@ -75,10 +76,13 @@ public class OrderController {
 
     return new GetOrderResponse(order.getId(),
             order.getOrderState().name(),
-            order.getOrderTotal(),
+            order.getOrderTotal().asString(),
             order.getRestaurant().getName(),
             order.getAssignedCourier() == null ? null : order.getAssignedCourier().getId(),
-            courierActions,
+            courierActions == null ? null : courierActions.stream()
+                    .map(action -> new DeliveryActionResponse(
+                            action.getType() == null ? null : action.getType().name(), action.getTime()))
+                    .collect(toList()),
             estimatedDelivery
     );
   }

@@ -1,4 +1,4 @@
 dependencies {
     compile project(":ftgo-common")
-    compile project(":ftgo-domain")
+    compile project(":ftgo-common-api")
 }
