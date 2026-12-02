@@ -1,11 +1,13 @@
 package net.chrisrichardson.ftgo.courierservice.api;
 
+import io.swagger.annotations.ApiModel;
 import net.chrisrichardson.ftgo.common.api.web.DeliveryActionResponse;
 import net.chrisrichardson.ftgo.common.api.web.PersonNameResponse;
 
 import java.time.LocalDateTime;
 import java.util.List;
 
+@ApiModel("Courier")
 public class CourierResponse {
   private Long id;
   private PersonNameResponse name;

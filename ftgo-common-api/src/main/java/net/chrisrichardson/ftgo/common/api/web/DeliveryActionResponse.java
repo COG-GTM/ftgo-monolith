@@ -1,7 +1,10 @@
 package net.chrisrichardson.ftgo.common.api.web;
 
+import io.swagger.annotations.ApiModel;
+
 import java.time.LocalDateTime;
 
+@ApiModel("Action")
 public class DeliveryActionResponse {
   public enum Type {
     PICKUP, DROPOFF

@@ -1,7 +1,10 @@
 package net.chrisrichardson.ftgo.common.api.web;
 
+import io.swagger.annotations.ApiModel;
+
 import java.time.LocalDateTime;
 
+@ApiModel("ApiRequestLog")
 public class ApiRequestLogResponse {
   private Long id;
   private String correlationId;
