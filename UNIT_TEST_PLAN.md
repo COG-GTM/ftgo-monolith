@@ -71,9 +71,9 @@
 
 ---
 
-## Phase 2 — Common Module (Value Objects, Utilities)
+## Phase 2 — Common and Application API Modules (Value Objects, Utilities, Wire Contracts)
 
-> Module: `ftgo-common` · Test framework: JUnit 4 + Spring Test (already available)
+> Modules: `ftgo-common`, `ftgo-application-api` · Test framework: JUnit 4
 
 ### 2.1 `AddressTest`
 **File:** `ftgo-common/src/test/java/.../common/AddressTest.java`
@@ -85,7 +85,7 @@
 | 3 | `shouldAllowSettingFields` |
 
 ### 2.2 `ErrorResponseTest`
-**File:** `ftgo-common/src/test/java/.../common/ErrorResponseTest.java`
+**File:** `ftgo-application-api/src/test/java/.../api/web/ErrorResponseTest.java`
 
 | # | Test Case |
 |---|-----------|
