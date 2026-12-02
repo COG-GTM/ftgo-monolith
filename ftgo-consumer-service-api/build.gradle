@@ -1,4 +1,6 @@
 dependencies {
     compile project(":ftgo-common-api")
     compile project(":ftgo-common")
+
+    testCompile "junit:junit:4.12"
 }

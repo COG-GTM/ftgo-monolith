@@ -5,6 +5,9 @@ import net.chrisrichardson.ftgo.common.api.web.PersonNameResponse;
 public class GetConsumerResponse extends CreateConsumerResponse {
   private PersonNameResponse name;
 
+  private GetConsumerResponse() {
+  }
+
   public PersonNameResponse getName() {
     return name;
   }
