@@ -1,7 +1,6 @@
-package net.chrisrichardson.ftgo.orderservice.web;
+package net.chrisrichardson.ftgo.orderservice.api.web;
 
-import net.chrisrichardson.ftgo.common.Money;
-import net.chrisrichardson.ftgo.domain.Action;
+import net.chrisrichardson.ftgo.common.api.web.DeliveryActionResponse;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -9,10 +8,10 @@ import java.util.List;
 public class GetOrderResponse {
   private long orderId;
   private String state;
-  private Money orderTotal;
+  private String orderTotal;
   private String restaurantName;
   private Long assignedCourier;
-  private List<Action> courierActions;
+  private List<DeliveryActionResponse> courierActions;
   private LocalDateTime estimatedDeliveryTime;
 
   private GetOrderResponse() {
@@ -26,8 +25,8 @@ public class GetOrderResponse {
     this.assignedCourier = assignedCourier;
   }
 
-  public GetOrderResponse(long orderId, String state, Money orderTotal, String restaurantName,
-                           Long assignedCourier, List<Action> courierActions,
+  public GetOrderResponse(long orderId, String state, String orderTotal, String restaurantName,
+                           Long assignedCourier, List<DeliveryActionResponse> courierActions,
                            LocalDateTime estimatedDeliveryTime) {
     this.orderId = orderId;
     this.state = state;
@@ -38,11 +37,11 @@ public class GetOrderResponse {
     this.estimatedDeliveryTime = estimatedDeliveryTime;
   }
 
-  public Money getOrderTotal() {
+  public String getOrderTotal() {
     return orderTotal;
   }
 
-  public void setOrderTotal(Money orderTotal) {
+  public void setOrderTotal(String orderTotal) {
     this.orderTotal = orderTotal;
   }
 
@@ -66,11 +65,11 @@ public class GetOrderResponse {
     return restaurantName;
   }
 
-  public List<Action> getCourierActions() {
+  public List<DeliveryActionResponse> getCourierActions() {
     return courierActions;
   }
 
-  public void setCourierActions(List<Action> courierActions) {
+  public void setCourierActions(List<DeliveryActionResponse> courierActions) {
     this.courierActions = courierActions;
   }
 

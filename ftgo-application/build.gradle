@@ -1,6 +1,7 @@
 apply plugin: FtgoServicePlugin
 
 dependencies {
+    compile project(":ftgo-application-api")
     compile project(":ftgo-consumer-service")
     compile project(":ftgo-order-service")
     compile project(":ftgo-restaurant-service")

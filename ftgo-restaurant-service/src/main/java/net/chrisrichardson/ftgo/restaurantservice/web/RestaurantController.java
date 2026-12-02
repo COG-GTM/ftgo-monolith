@@ -1,6 +1,8 @@
 package net.chrisrichardson.ftgo.restaurantservice.web;
 
 import net.chrisrichardson.ftgo.domain.Restaurant;
+import net.chrisrichardson.ftgo.restaurantservice.api.web.CreateRestaurantResponse;
+import net.chrisrichardson.ftgo.restaurantservice.api.web.GetRestaurantResponse;
 import net.chrisrichardson.ftgo.restaurantservice.domain.RestaurantService;
 import net.chrisrichardson.ftgo.restaurantservice.events.CreateRestaurantRequest;
 import org.springframework.beans.factory.annotation.Autowired;

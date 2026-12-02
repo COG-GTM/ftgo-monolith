@@ -1,7 +1,10 @@
 package net.chrisrichardson.ftgo.consumerservice.web;
 
+import net.chrisrichardson.ftgo.common.PersonName;
+import net.chrisrichardson.ftgo.common.api.web.PersonNameResponse;
 import net.chrisrichardson.ftgo.consumerservice.api.web.CreateConsumerRequest;
 import net.chrisrichardson.ftgo.consumerservice.api.web.CreateConsumerResponse;
+import net.chrisrichardson.ftgo.consumerservice.api.web.GetConsumerResponse;
 import net.chrisrichardson.ftgo.consumerservice.domain.ConsumerService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
@@ -23,7 +26,11 @@ public class ConsumerController {
   @RequestMapping(method= RequestMethod.GET,  path="/{consumerId}")
   public ResponseEntity<GetConsumerResponse> get(@PathVariable long consumerId) {
     return consumerService.findById(consumerId)
-            .map(consumer -> new ResponseEntity<>(new GetConsumerResponse(consumer.getName()), HttpStatus.OK))
+            .map(consumer -> {
+              PersonName name = consumer.getName();
+              PersonNameResponse responseName = name == null ? null : new PersonNameResponse(name.getFirstName(), name.getLastName());
+              return new ResponseEntity<>(new GetConsumerResponse(responseName), HttpStatus.OK);
+            })
             .orElseGet(() -> new ResponseEntity<>(HttpStatus.NOT_FOUND));
   }
 }
