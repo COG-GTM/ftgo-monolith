@@ -1,5 +1,6 @@
 package net.chrisrichardson.ftgo.routing;
 
+import net.chrisrichardson.ftgo.common.routing.ConditionalOnInProcessIntegration;
 import net.chrisrichardson.ftgo.consumerservice.api.ConsumerValidation;
 import net.chrisrichardson.ftgo.consumerservice.domain.ConsumerConfiguration;
 import net.chrisrichardson.ftgo.consumerservice.domain.ConsumerRepository;
@@ -16,7 +17,6 @@ import net.chrisrichardson.ftgo.restaurantservice.domain.RestaurantRepository;
 import net.chrisrichardson.ftgo.restaurantservice.domain.RestaurantServiceDomainConfiguration;
 import org.junit.Test;
 import org.springframework.aop.support.AopUtils;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -147,6 +147,22 @@ public class FtgoRoutingSelectorContextTest {
   }
 
   @Test
+  public void relaxedEnumSpellingsForInProcessActivateLocalAdapters() {
+    contextRunner
+            .withPropertyValues(
+                    "ftgo.integration.consumer=IN_PROCESS",
+                    "ftgo.integration.restaurant=in_process",
+                    "ftgo.integration.courier=inProcess")
+            .run(context -> {
+              assertThat(context).hasNotFailed();
+              assertThat(context).hasSingleBean(ConsumerValidation.class);
+              assertThat(context).hasSingleBean(RestaurantCatalog.class);
+              assertThat(context).hasSingleBean(CourierAssignment.class);
+              assertThat(context).hasSingleBean(CourierDeliveryReader.class);
+            });
+  }
+
+  @Test
   public void realServiceConfigurationsGateLocalAdaptersOnIntegrationProperty() throws Exception {
     assertLocalAdapterCondition(
             ConsumerConfiguration.class.getMethod("consumerValidation", ConsumerRepository.class),
@@ -163,16 +179,13 @@ public class FtgoRoutingSelectorContextTest {
   }
 
   private void assertLocalAdapterCondition(java.lang.reflect.Method beanMethod, String contextName) {
-    ConditionalOnProperty condition = beanMethod.getAnnotation(ConditionalOnProperty.class);
-    assertThat(condition).as("Missing @ConditionalOnProperty on %s", beanMethod.getName()).isNotNull();
-    assertThat(condition.prefix()).isEqualTo("ftgo.integration");
-    assertThat(condition.name()).containsExactly(contextName);
-    assertThat(condition.havingValue()).isEqualTo("in-process");
-    assertThat(condition.matchIfMissing()).isTrue();
+    ConditionalOnInProcessIntegration condition = beanMethod.getAnnotation(ConditionalOnInProcessIntegration.class);
+    assertThat(condition).as("Missing @ConditionalOnInProcessIntegration on %s", beanMethod.getName()).isNotNull();
+    assertThat(condition.value()).isEqualTo(contextName);
   }
 
   /**
-   * Mirrors the {@link ConditionalOnProperty} wiring on {@link ConsumerConfiguration},
+   * Mirrors the {@link ConditionalOnInProcessIntegration} wiring on {@link ConsumerConfiguration},
    * {@link RestaurantServiceDomainConfiguration}, and {@link CourierServiceConfiguration}
    * without requiring a JDBC DataSource.
    */
@@ -180,26 +193,26 @@ public class FtgoRoutingSelectorContextTest {
   static class StubPortAdaptersConfiguration {
 
     @Bean
-    @ConditionalOnProperty(prefix = "ftgo.integration", name = "consumer", havingValue = "in-process", matchIfMissing = true)
+    @ConditionalOnInProcessIntegration("consumer")
     public ConsumerValidation consumerValidation() {
       return new LocalConsumerValidation(mock(ConsumerRepository.class));
     }
 
     @Bean
-    @ConditionalOnProperty(prefix = "ftgo.integration", name = "restaurant", havingValue = "in-process", matchIfMissing = true)
+    @ConditionalOnInProcessIntegration("restaurant")
     public RestaurantCatalog restaurantCatalog() {
       return new LocalRestaurantCatalog(mock(RestaurantRepository.class));
     }
 
     @Bean
-    @ConditionalOnProperty(prefix = "ftgo.integration", name = "courier", havingValue = "in-process", matchIfMissing = true)
+    @ConditionalOnInProcessIntegration("courier")
     public CourierAssignment courierAssignment() {
       return new LocalCourierAssignment(mock(CourierRepository.class),
               new net.chrisrichardson.ftgo.courierservice.domain.DistanceOptimizedCourierAssignmentStrategy());
     }
 
     @Bean
-    @ConditionalOnProperty(prefix = "ftgo.integration", name = "courier", havingValue = "in-process", matchIfMissing = true)
+    @ConditionalOnInProcessIntegration("courier")
     public CourierDeliveryReader courierDeliveryReader() {
       return new LocalCourierDeliveryReader(mock(CourierRepository.class));
     }
