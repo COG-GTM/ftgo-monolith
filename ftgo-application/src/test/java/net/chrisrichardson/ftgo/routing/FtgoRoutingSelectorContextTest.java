@@ -19,7 +19,6 @@ import org.junit.Test;
 import org.springframework.aop.support.AopUtils;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.Configuration;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
@@ -194,9 +193,9 @@ public class FtgoRoutingSelectorContextTest {
   /**
    * Mirrors the {@link ConditionalOnInProcessIntegration} wiring on {@link ConsumerConfiguration},
    * {@link RestaurantServiceDomainConfiguration}, and {@link CourierServiceConfiguration}
-   * without requiring a JDBC DataSource.
+   * without requiring a JDBC DataSource. Intentionally not annotated with {@code @Configuration}
+   * so {@code @ComponentScan} in {@code FtgoApplicationTest} cannot pick it up.
    */
-  @Configuration
   static class StubPortAdaptersConfiguration {
 
     @Bean

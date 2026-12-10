@@ -16,6 +16,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.client.TestRestTemplate;
 import org.springframework.boot.web.server.LocalServerPort;
+import org.springframework.context.ApplicationContext;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.test.context.junit4.SpringRunner;
@@ -29,6 +30,9 @@ public class FtgoMonolithRoutingIntegrationTest {
 
   @LocalServerPort
   private int port;
+
+  @Autowired
+  private ApplicationContext applicationContext;
 
   @Autowired
   private TestRestTemplate restTemplate;
@@ -57,6 +61,9 @@ public class FtgoMonolithRoutingIntegrationTest {
     assertThat(routingProperties.getIntegration().getConsumer()).isEqualTo(IntegrationMode.IN_PROCESS);
     assertThat(routingProperties.getIntegration().getRestaurant()).isEqualTo(IntegrationMode.IN_PROCESS);
     assertThat(routingProperties.getIntegration().getCourier()).isEqualTo(IntegrationMode.IN_PROCESS);
+
+    assertThat(applicationContext.getBeansOfType(FtgoRoutingSelectorContextTest.StubPortAdaptersConfiguration.class))
+            .isEmpty();
 
     assertThat(AopUtils.getTargetClass(consumerValidation)).isEqualTo(LocalConsumerValidation.class);
     assertThat(AopUtils.getTargetClass(restaurantCatalog)).isEqualTo(LocalRestaurantCatalog.class);
