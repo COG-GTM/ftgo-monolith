@@ -5,7 +5,6 @@ import org.hibernate.annotations.DynamicUpdate;
 
 import javax.persistence.*;
 import java.util.List;
-import java.util.Optional;
 
 @Entity
 @Table(name = "restaurants")
@@ -62,8 +61,8 @@ public class Restaurant {
     return address;
   }
 
-  public Optional<MenuItem> findMenuItem(String menuItemId) {
-    return menuItems.stream().filter(mi -> mi.getId().equals(menuItemId)).findFirst();
+  public List<MenuItem> getMenuItems() {
+    return menuItems;
   }
 
   public void reviseMenu(RestaurantMenu revisedMenu) {
