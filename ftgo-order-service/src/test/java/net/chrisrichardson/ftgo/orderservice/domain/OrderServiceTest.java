@@ -2,8 +2,8 @@ package net.chrisrichardson.ftgo.orderservice.domain;
 
 import net.chrisrichardson.ftgo.common.Address;
 import net.chrisrichardson.ftgo.common.Money;
-import net.chrisrichardson.ftgo.common.PersonName;
-import net.chrisrichardson.ftgo.consumerservice.domain.ConsumerService;
+import net.chrisrichardson.ftgo.consumerservice.api.ConsumerValidation;
+import net.chrisrichardson.ftgo.courierservice.api.delivery.CourierAssignment;
 import net.chrisrichardson.ftgo.domain.*;
 import net.chrisrichardson.ftgo.orderservice.web.MenuItemIdAndQuantity;
 import net.chrisrichardson.ftgo.restaurantservice.catalog.RestaurantCatalog;
@@ -11,7 +11,6 @@ import net.chrisrichardson.ftgo.restaurantservice.catalog.RestaurantSnapshot;
 import org.junit.Test;
 
 import java.time.LocalDateTime;
-import java.util.Arrays;
 import java.util.Collections;
 import java.util.Optional;
 
@@ -24,10 +23,10 @@ public class OrderServiceTest {
 
   private final OrderRepository orders = mock(OrderRepository.class);
   private final RestaurantCatalog catalog = mock(RestaurantCatalog.class);
-  private final ConsumerService consumers = mock(ConsumerService.class);
-  private final CourierRepository couriers = mock(CourierRepository.class);
+  private final ConsumerValidation consumers = mock(ConsumerValidation.class);
+  private final CourierAssignment courierAssignment = mock(CourierAssignment.class);
   private final OrderService service = new OrderService(orders, catalog, Optional.empty(), consumers,
-          couriers, new DistanceOptimizedCourierAssignmentStrategy());
+          courierAssignment);
 
   @Test
   public void snapshotsLineItemsAndStoresRestaurantId() {
@@ -51,25 +50,16 @@ public class OrderServiceTest {
     when(catalog.findById(RESTAURANT_ID)).thenReturn(Optional.of(
             new RestaurantSnapshot(RESTAURANT_ID, "Test Kitchen", Collections.emptyList(), pickup)));
 
-    Courier far = courierAt(37.9, -122.4);
-    Courier near = courierAt(37.8044, -122.2712);
-    when(couriers.findAllAvailable()).thenReturn(Arrays.asList(far, near));
     Order order = new Order(7L, RESTAURANT_ID, Collections.emptyList());
     order.setId(123L);
+    when(orders.findById(123L)).thenReturn(Optional.of(order));
     LocalDateTime readyBy = LocalDateTime.now().plusHours(1);
+    when(courierAssignment.scheduleDelivery(123L, 37.8044, -122.2712, readyBy)).thenReturn(99L);
 
-    service.scheduleDelivery(order, readyBy);
+    service.accept(123L, readyBy);
 
-    assertSame(near, order.getAssignedCourier());
-    assertEquals(readyBy.plusMinutes(15), near.actionsForDelivery(order).stream()
-            .filter(action -> action.getType() == ActionType.DROPOFF)
-            .findFirst().get().getTime());
+    assertEquals(Long.valueOf(99L), order.getAssignedCourierId());
     verify(catalog).findById(RESTAURANT_ID);
-  }
-
-  private Courier courierAt(double latitude, double longitude) {
-    Courier courier = new Courier(new PersonName("Test", "Courier"), new Address());
-    courier.updateLocation(latitude, longitude);
-    return courier;
+    verify(courierAssignment).scheduleDelivery(123L, 37.8044, -122.2712, readyBy);
   }
 }
