@@ -5,7 +5,7 @@
 | Module | Existing Tests | Classes Covered |
 |--------|---------------|-----------------|
 | `ftgo-common` | `MoneyTest`, `MoneySerializationTest` | `Money`, `MoneyModule` |
-| `ftgo-domain` | `CourierAssignmentStrategyTest` | `DistanceOptimizedCourierAssignmentStrategy` |
+| `ftgo-courier-service` | `CourierAssignmentStrategyTest`, `LocalCourierDeliveryPortsTest` | `DistanceOptimizedCourierAssignmentStrategy`, `LocalCourierAssignment`, `LocalCourierDeliveryReader` |
 | `ftgo-order-service` | `OrderControllerTest` | `OrderController` (GET only) |
 | `ftgo-application` | `FtgoApplicationTest` | Integration / E2E (requires DB) |
 
@@ -132,8 +132,13 @@
 | 1 | `shouldCreateConsumer` |
 | 2 | `shouldFindConsumerById` |
 | 3 | `shouldReturnEmptyWhenNotFound` |
-| 4 | `shouldValidateOrderForConsumer` |
-| 5 | `shouldThrowWhenConsumerNotFoundOnValidate` |
+
+**Validation suite:** `ftgo-consumer-service/src/test/java/.../domain/LocalConsumerValidationTest.java`
+
+| # | Test Case |
+|---|-----------|
+| 1 | `validatesOrderTotalWithTheRequestedConsumer` |
+| 2 | `rejectsOrdersForUnknownConsumers` |
 
 ### 3.3 `CourierServiceTest`
 **File:** `ftgo-courier-service/src/test/java/.../domain/CourierServiceTest.java`

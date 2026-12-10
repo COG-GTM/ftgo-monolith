@@ -29,7 +29,11 @@ public class Order {
 
   private Long consumerId;
 
+  @Column(name = "restaurant_id")
+  private Long restaurantId;
+
   @ManyToOne(fetch = FetchType.LAZY)
+  @JoinColumn(name = "restaurant_id", insertable = false, updatable = false)
   private Restaurant restaurant;
 
   @Embedded
@@ -52,15 +56,20 @@ public class Order {
   private LocalDateTime pickedUpTime;
   private LocalDateTime deliveredTime;
 
-  @ManyToOne
-  private Courier assignedCourier;
+  @Column(name = "assigned_courier_id")
+  private Long assignedCourierId;
 
   private Order() {
   }
 
   public Order(long consumerId, Restaurant restaurant, List<OrderLineItem> orderLineItems) {
-    this.consumerId = consumerId;
+    this(consumerId, restaurant == null ? null : restaurant.getId(), orderLineItems);
     this.restaurant = restaurant;
+  }
+
+  public Order(long consumerId, Long restaurantId, List<OrderLineItem> orderLineItems) {
+    this.consumerId = consumerId;
+    this.restaurantId = restaurantId;
     this.orderLineItems = new OrderLineItems(orderLineItems);
     this.orderState = APPROVED;
   }
@@ -129,6 +138,10 @@ public class Order {
     return restaurant;
   }
 
+  public Long getRestaurantId() {
+    return restaurantId;
+  }
+
   public Long getConsumerId() {
     return consumerId;
   }
@@ -178,12 +191,12 @@ public class Order {
     }
   }
 
-  public void schedule(Courier assignedCourier) {
-    this.assignedCourier = assignedCourier;
+  public void schedule(long assignedCourierId) {
+    this.assignedCourierId = assignedCourierId;
   }
 
-  public Courier getAssignedCourier() {
-    return assignedCourier;
+  public Long getAssignedCourierId() {
+    return assignedCourierId;
   }
 
   public void noteDelivered() {
@@ -197,4 +210,3 @@ public class Order {
     }
   }
 }
-

@@ -1,6 +1,8 @@
 package net.chrisrichardson.ftgo.orderservice.web;
 
 import net.chrisrichardson.ftgo.common.api.web.DeliveryActionResponse;
+import net.chrisrichardson.ftgo.courierservice.api.delivery.CourierDeliveryReader;
+import net.chrisrichardson.ftgo.courierservice.api.delivery.DeliveryActions;
 import net.chrisrichardson.ftgo.domain.*;
 import net.chrisrichardson.ftgo.orderservice.api.web.CreateOrderRequest;
 import net.chrisrichardson.ftgo.orderservice.api.web.CreateOrderResponse;
@@ -9,11 +11,12 @@ import net.chrisrichardson.ftgo.orderservice.api.web.OrderAcceptance;
 import net.chrisrichardson.ftgo.orderservice.api.web.ReviseOrderRequest;
 import net.chrisrichardson.ftgo.orderservice.domain.OrderNotFoundException;
 import net.chrisrichardson.ftgo.orderservice.domain.OrderService;
+import net.chrisrichardson.ftgo.orderservice.domain.RestaurantNotFoundException;
+import net.chrisrichardson.ftgo.restaurantservice.catalog.RestaurantCatalog;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
-import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.Collectors;
@@ -28,10 +31,17 @@ public class OrderController {
 
   private OrderRepository orderRepository;
 
+  private RestaurantCatalog restaurantCatalog;
 
-  public OrderController(OrderService orderService, OrderRepository orderRepository) {
+  private CourierDeliveryReader courierDeliveryReader;
+
+  public OrderController(OrderService orderService, OrderRepository orderRepository,
+                         RestaurantCatalog restaurantCatalog,
+                         CourierDeliveryReader courierDeliveryReader) {
     this.orderService = orderService;
     this.orderRepository = orderRepository;
+    this.restaurantCatalog = restaurantCatalog;
+    this.courierDeliveryReader = courierDeliveryReader;
   }
 
   @RequestMapping(method = RequestMethod.POST)
@@ -61,30 +71,22 @@ public class OrderController {
   }
 
   private GetOrderResponse makeGetOrderResponse(Order order) {
-    List<Action> courierActions = order.getAssignedCourier() == null
-            ? null
-            : order.getAssignedCourier().actionsForDelivery(order);
-
-    LocalDateTime estimatedDelivery = null;
-    if (courierActions != null) {
-      estimatedDelivery = courierActions.stream()
-              .filter(a -> a.getType() == ActionType.DROPOFF)
-              .map(Action::getTime)
-              .findFirst()
-              .orElse(null);
-    }
+    Long courierId = order.getAssignedCourierId();
+    DeliveryActions delivery = courierId == null ? null : courierDeliveryReader.readDelivery(courierId, order.getId());
 
     return new GetOrderResponse(order.getId(),
             order.getOrderState().name(),
             order.getOrderTotal().asString(),
-            order.getRestaurant().getName(),
-            order.getAssignedCourier() == null ? null : order.getAssignedCourier().getId(),
-            courierActions == null ? null : courierActions.stream()
+            restaurantCatalog.findById(order.getRestaurantId())
+                    .orElseThrow(() -> new RestaurantNotFoundException(order.getRestaurantId()))
+                    .getName(),
+            courierId,
+            delivery == null ? null : delivery.getActions().stream()
                     .map(action -> new DeliveryActionResponse(
                             action.getType() == null ? null : DeliveryActionResponse.Type.valueOf(action.getType().name()),
                             action.getTime()))
                     .collect(toList()),
-            estimatedDelivery
+            delivery == null ? null : delivery.getEstimatedDeliveryTime()
     );
   }
 
