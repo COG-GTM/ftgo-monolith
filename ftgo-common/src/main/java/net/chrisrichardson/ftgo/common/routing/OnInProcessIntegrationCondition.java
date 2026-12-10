@@ -16,7 +16,7 @@ public class OnInProcessIntegrationCondition implements Condition {
     }
     String contextName = (String) attrs.get("value");
     String raw = context.getEnvironment().getProperty("ftgo.integration." + contextName);
-    if (raw == null || raw.trim().isEmpty()) {
+    if (raw == null) {
       return true;
     }
     String normalized = raw.trim().replace("-", "").replace("_", "");

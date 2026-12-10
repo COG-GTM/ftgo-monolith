@@ -147,6 +147,13 @@ public class FtgoRoutingSelectorContextTest {
   }
 
   @Test
+  public void rejectsExplicitEmptyIntegrationModeValue() {
+    contextRunner
+            .withPropertyValues("ftgo.integration.consumer=")
+            .run(context -> assertThat(context).hasFailed());
+  }
+
+  @Test
   public void relaxedEnumSpellingsForInProcessActivateLocalAdapters() {
     contextRunner
             .withPropertyValues(
