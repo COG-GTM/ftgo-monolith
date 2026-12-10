@@ -132,8 +132,13 @@
 | 1 | `shouldCreateConsumer` |
 | 2 | `shouldFindConsumerById` |
 | 3 | `shouldReturnEmptyWhenNotFound` |
-| 4 | `shouldValidateOrderForConsumer` |
-| 5 | `shouldThrowWhenConsumerNotFoundOnValidate` |
+
+**Validation suite:** `ftgo-consumer-service/src/test/java/.../domain/LocalConsumerValidationTest.java`
+
+| # | Test Case |
+|---|-----------|
+| 1 | `validatesOrderTotalWithTheRequestedConsumer` |
+| 2 | `rejectsOrdersForUnknownConsumers` |
 
 ### 3.3 `CourierServiceTest`
 **File:** `ftgo-courier-service/src/test/java/.../domain/CourierServiceTest.java`
