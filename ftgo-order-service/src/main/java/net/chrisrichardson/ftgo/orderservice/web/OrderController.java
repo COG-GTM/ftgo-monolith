@@ -11,7 +11,6 @@ import net.chrisrichardson.ftgo.orderservice.domain.OrderNotFoundException;
 import net.chrisrichardson.ftgo.orderservice.domain.OrderService;
 import net.chrisrichardson.ftgo.orderservice.domain.RestaurantNotFoundException;
 import net.chrisrichardson.ftgo.restaurantservice.catalog.RestaurantCatalog;
-import net.chrisrichardson.ftgo.restaurantservice.catalog.RestaurantSnapshot;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -84,8 +83,8 @@ public class OrderController {
             order.getOrderState().name(),
             order.getOrderTotal().asString(),
             restaurantCatalog.findById(order.getRestaurantId())
-                    .map(RestaurantSnapshot::getName)
-                    .orElseThrow(() -> new RestaurantNotFoundException(order.getRestaurantId())),
+                    .orElseThrow(() -> new RestaurantNotFoundException(order.getRestaurantId()))
+                    .getName(),
             order.getAssignedCourier() == null ? null : order.getAssignedCourier().getId(),
             courierActions == null ? null : courierActions.stream()
                     .map(action -> new DeliveryActionResponse(

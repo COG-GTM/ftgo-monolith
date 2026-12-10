@@ -20,6 +20,7 @@ import static io.restassured.module.mockmvc.RestAssuredMockMvc.given;
 import static net.chrisrichardson.ftgo.orderservice.OrderDetailsMother.CHICKEN_VINDALOO_ORDER;
 import static net.chrisrichardson.ftgo.orderservice.OrderDetailsMother.CHICKEN_VINDALOO_ORDER_TOTAL;
 import static org.hamcrest.CoreMatchers.equalTo;
+import static org.hamcrest.CoreMatchers.nullValue;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -58,6 +59,22 @@ public class OrderControllerTest {
             body("orderTotal", equalTo(CHICKEN_VINDALOO_ORDER_TOTAL.asString())).
             body("restaurantName", equalTo("Catalog Restaurant"))
     ;
+  }
+
+  @Test
+  public void shouldFindOrderWhenRestaurantNameIsNull() {
+    when(orderRepository.findById(1L)).thenReturn(Optional.of(CHICKEN_VINDALOO_ORDER));
+    long restaurantId = CHICKEN_VINDALOO_ORDER.getRestaurantId();
+    when(restaurantCatalog.findById(restaurantId)).thenReturn(Optional.of(
+            new RestaurantSnapshot(restaurantId, null, Collections.emptyList(), null)));
+
+    given().
+            standaloneSetup(configureControllers(orderController)).
+    when().
+            get("/orders/1").
+    then().
+            statusCode(200).
+            body("restaurantName", nullValue());
   }
 
   @Test
