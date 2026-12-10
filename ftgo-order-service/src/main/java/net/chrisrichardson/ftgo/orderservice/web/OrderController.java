@@ -9,6 +9,9 @@ import net.chrisrichardson.ftgo.orderservice.api.web.OrderAcceptance;
 import net.chrisrichardson.ftgo.orderservice.api.web.ReviseOrderRequest;
 import net.chrisrichardson.ftgo.orderservice.domain.OrderNotFoundException;
 import net.chrisrichardson.ftgo.orderservice.domain.OrderService;
+import net.chrisrichardson.ftgo.orderservice.domain.RestaurantNotFoundException;
+import net.chrisrichardson.ftgo.restaurantservice.catalog.RestaurantCatalog;
+import net.chrisrichardson.ftgo.restaurantservice.catalog.RestaurantSnapshot;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -28,10 +31,13 @@ public class OrderController {
 
   private OrderRepository orderRepository;
 
+  private RestaurantCatalog restaurantCatalog;
 
-  public OrderController(OrderService orderService, OrderRepository orderRepository) {
+  public OrderController(OrderService orderService, OrderRepository orderRepository,
+                         RestaurantCatalog restaurantCatalog) {
     this.orderService = orderService;
     this.orderRepository = orderRepository;
+    this.restaurantCatalog = restaurantCatalog;
   }
 
   @RequestMapping(method = RequestMethod.POST)
@@ -77,7 +83,9 @@ public class OrderController {
     return new GetOrderResponse(order.getId(),
             order.getOrderState().name(),
             order.getOrderTotal().asString(),
-            order.getRestaurant().getName(),
+            restaurantCatalog.findById(order.getRestaurantId())
+                    .map(RestaurantSnapshot::getName)
+                    .orElseThrow(() -> new RestaurantNotFoundException(order.getRestaurantId())),
             order.getAssignedCourier() == null ? null : order.getAssignedCourier().getId(),
             courierActions == null ? null : courierActions.stream()
                     .map(action -> new DeliveryActionResponse(

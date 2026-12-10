@@ -5,12 +5,15 @@ import net.chrisrichardson.ftgo.common.MoneyModule;
 import net.chrisrichardson.ftgo.domain.OrderRepository;
 import net.chrisrichardson.ftgo.orderservice.OrderDetailsMother;
 import net.chrisrichardson.ftgo.orderservice.domain.OrderService;
+import net.chrisrichardson.ftgo.restaurantservice.catalog.RestaurantCatalog;
+import net.chrisrichardson.ftgo.restaurantservice.catalog.RestaurantSnapshot;
 import org.junit.Before;
 import org.junit.Test;
 import org.springframework.http.converter.json.MappingJackson2HttpMessageConverter;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.test.web.servlet.setup.StandaloneMockMvcBuilder;
 
+import java.util.Collections;
 import java.util.Optional;
 
 import static io.restassured.module.mockmvc.RestAssuredMockMvc.given;
@@ -24,13 +27,15 @@ public class OrderControllerTest {
 
   private OrderService orderService;
   private OrderRepository orderRepository;
+  private RestaurantCatalog restaurantCatalog;
   private OrderController orderController;
 
   @Before
   public void setUp() throws Exception {
     orderService = mock(OrderService.class);
     orderRepository = mock(OrderRepository.class);
-    orderController = new OrderController(orderService, orderRepository);
+    restaurantCatalog = mock(RestaurantCatalog.class);
+    orderController = new OrderController(orderService, orderRepository, restaurantCatalog);
   }
 
 
@@ -38,6 +43,9 @@ public class OrderControllerTest {
   public void shouldFindOrder() {
 
     when(orderRepository.findById(1L)).thenReturn(Optional.of(CHICKEN_VINDALOO_ORDER));
+    long restaurantId = CHICKEN_VINDALOO_ORDER.getRestaurantId();
+    when(restaurantCatalog.findById(restaurantId)).thenReturn(Optional.of(
+            new RestaurantSnapshot(restaurantId, "Catalog Restaurant", Collections.emptyList(), null)));
 
     given().
             standaloneSetup(configureControllers(orderController)).
@@ -47,7 +55,8 @@ public class OrderControllerTest {
             statusCode(200).
             body("orderId", equalTo(new Long(OrderDetailsMother.ORDER_ID).intValue())).
             body("state", equalTo(OrderDetailsMother.CHICKEN_VINDALOO_ORDER_STATE.name())).
-            body("orderTotal", equalTo(CHICKEN_VINDALOO_ORDER_TOTAL.asString()))
+            body("orderTotal", equalTo(CHICKEN_VINDALOO_ORDER_TOTAL.asString())).
+            body("restaurantName", equalTo("Catalog Restaurant"))
     ;
   }
 
@@ -56,7 +65,7 @@ public class OrderControllerTest {
     when(orderRepository.findById(1L)).thenReturn(Optional.empty());
 
     given().
-            standaloneSetup(configureControllers(new OrderController(orderService, orderRepository))).
+            standaloneSetup(configureControllers(new OrderController(orderService, orderRepository, restaurantCatalog))).
     when().
             get("/orders/1").
     then().
