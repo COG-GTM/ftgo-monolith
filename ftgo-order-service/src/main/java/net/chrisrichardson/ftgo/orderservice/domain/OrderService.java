@@ -3,12 +3,11 @@ package net.chrisrichardson.ftgo.orderservice.domain;
 import io.micrometer.core.instrument.MeterRegistry;
 import net.chrisrichardson.ftgo.common.Address;
 import net.chrisrichardson.ftgo.consumerservice.api.ConsumerValidation;
+import net.chrisrichardson.ftgo.courierservice.api.delivery.CourierAssignment;
 import net.chrisrichardson.ftgo.domain.*;
 import net.chrisrichardson.ftgo.orderservice.web.MenuItemIdAndQuantity;
 import net.chrisrichardson.ftgo.restaurantservice.catalog.RestaurantCatalog;
 import net.chrisrichardson.ftgo.restaurantservice.catalog.RestaurantSnapshot;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
@@ -20,8 +19,6 @@ import static java.util.stream.Collectors.toList;
 @Transactional
 public class OrderService {
 
-  private Logger logger = LoggerFactory.getLogger(getClass());
-
   private OrderRepository orderRepository;
 
   private RestaurantCatalog restaurantCatalog;
@@ -29,22 +26,19 @@ public class OrderService {
   private Optional<MeterRegistry> meterRegistry;
 
   private final ConsumerValidation consumerValidation;
-  private CourierRepository courierRepository;
-  private CourierAssignmentStrategy courierAssignmentStrategy;
+  private CourierAssignment courierAssignment;
 
   public OrderService(OrderRepository orderRepository,
                       RestaurantCatalog restaurantCatalog,
                       Optional<MeterRegistry> meterRegistry,
                       ConsumerValidation consumerValidation,
-                      CourierRepository courierRepository,
-                      CourierAssignmentStrategy courierAssignmentStrategy) {
+                      CourierAssignment courierAssignment) {
 
     this.orderRepository = orderRepository;
     this.restaurantCatalog = restaurantCatalog;
     this.meterRegistry = meterRegistry;
     this.consumerValidation = consumerValidation;
-    this.courierRepository = courierRepository;
-    this.courierAssignmentStrategy = courierAssignmentStrategy;
+    this.courierAssignment = courierAssignment;
   }
 
   @Transactional
@@ -97,47 +91,14 @@ public class OrderService {
   public void accept(long orderId, LocalDateTime readyBy) {
     Order order = tryToFindOrder(orderId);
     order.acceptTicket(readyBy);
-    scheduleDelivery(order, readyBy);
-  }
-
-  public void scheduleDelivery(Order order, LocalDateTime readyBy) {
-    List<Courier> couriers = courierRepository.findAllAvailable();
-    Address pickupAddress = Optional.ofNullable(order.getRestaurantId())
+    Address pickup = Optional.ofNullable(order.getRestaurantId())
             .flatMap(restaurantCatalog::findById)
             .map(RestaurantSnapshot::getPickupAddress)
             .orElse(null);
-    Courier courier = courierAssignmentStrategy.assignCourier(couriers, pickupAddress);
-
-    courier.addAction(Action.makePickup(order));
-
-    LocalDateTime estimatedDeliveryTime = estimateDeliveryTime(courier, pickupAddress, readyBy);
-    courier.addAction(Action.makeDropoff(order, estimatedDeliveryTime));
-
-    order.schedule(courier);
-
-    logger.info("Order {} assigned to courier {} (active deliveries: {}, ETA: {})",
-            order.getId(), courier.getId(), courier.getActiveDeliveryCount(), estimatedDeliveryTime);
-
+    order.schedule(courierAssignment.scheduleDelivery(orderId,
+            pickup == null ? null : pickup.getLatitude(), pickup == null ? null : pickup.getLongitude(), readyBy));
     meterRegistry.ifPresent(mr -> mr.counter("courier_assignments").increment());
   }
-
-  private LocalDateTime estimateDeliveryTime(Courier courier, Address pickupAddress, LocalDateTime readyBy) {
-    if (courier.hasLocation() && pickupAddress != null && pickupAddress.getLatitude() != null) {
-
-      double pickupDistance = DistanceOptimizedCourierAssignmentStrategy.haversineDistance(
-              courier.getCurrentLatitude(), courier.getCurrentLongitude(),
-              pickupAddress.getLatitude(), pickupAddress.getLongitude());
-
-      long pickupMinutes = (long) DistanceOptimizedCourierAssignmentStrategy.estimateDeliveryMinutes(pickupDistance);
-      LocalDateTime pickupArrival = LocalDateTime.now().plusMinutes(pickupMinutes);
-      LocalDateTime effectiveReadyTime = pickupArrival.isAfter(readyBy) ? pickupArrival : readyBy;
-
-      return effectiveReadyTime.plusMinutes(15);
-    }
-
-    return readyBy.plusMinutes(30);
-  }
-
 
   private Order tryToFindOrder(Long orderId) {
     return orderRepository.findById(orderId).orElseThrow(() -> new OrderNotFoundException(orderId));

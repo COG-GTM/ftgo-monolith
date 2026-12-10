@@ -5,7 +5,7 @@
 | Module | Existing Tests | Classes Covered |
 |--------|---------------|-----------------|
 | `ftgo-common` | `MoneyTest`, `MoneySerializationTest` | `Money`, `MoneyModule` |
-| `ftgo-domain` | `CourierAssignmentStrategyTest` | `DistanceOptimizedCourierAssignmentStrategy` |
+| `ftgo-courier-service` | `CourierAssignmentStrategyTest`, `LocalCourierDeliveryPortsTest` | `DistanceOptimizedCourierAssignmentStrategy`, `LocalCourierAssignment`, `LocalCourierDeliveryReader` |
 | `ftgo-order-service` | `OrderControllerTest` | `OrderController` (GET only) |
 | `ftgo-application` | `FtgoApplicationTest` | Integration / E2E (requires DB) |
 

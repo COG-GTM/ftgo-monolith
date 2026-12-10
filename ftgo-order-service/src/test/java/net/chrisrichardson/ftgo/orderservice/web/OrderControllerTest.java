@@ -2,6 +2,7 @@ package net.chrisrichardson.ftgo.orderservice.web;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import net.chrisrichardson.ftgo.common.MoneyModule;
+import net.chrisrichardson.ftgo.courierservice.api.delivery.CourierDeliveryReader;
 import net.chrisrichardson.ftgo.domain.OrderRepository;
 import net.chrisrichardson.ftgo.orderservice.OrderDetailsMother;
 import net.chrisrichardson.ftgo.orderservice.domain.OrderService;
@@ -29,6 +30,7 @@ public class OrderControllerTest {
   private OrderService orderService;
   private OrderRepository orderRepository;
   private RestaurantCatalog restaurantCatalog;
+  private CourierDeliveryReader courierDeliveryReader;
   private OrderController orderController;
 
   @Before
@@ -36,7 +38,8 @@ public class OrderControllerTest {
     orderService = mock(OrderService.class);
     orderRepository = mock(OrderRepository.class);
     restaurantCatalog = mock(RestaurantCatalog.class);
-    orderController = new OrderController(orderService, orderRepository, restaurantCatalog);
+    courierDeliveryReader = mock(CourierDeliveryReader.class);
+    orderController = new OrderController(orderService, orderRepository, restaurantCatalog, courierDeliveryReader);
   }
 
 
@@ -82,7 +85,7 @@ public class OrderControllerTest {
     when(orderRepository.findById(1L)).thenReturn(Optional.empty());
 
     given().
-            standaloneSetup(configureControllers(new OrderController(orderService, orderRepository, restaurantCatalog))).
+            standaloneSetup(configureControllers(new OrderController(orderService, orderRepository, restaurantCatalog, courierDeliveryReader))).
     when().
             get("/orders/1").
     then().

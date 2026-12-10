@@ -2,6 +2,7 @@ package net.chrisrichardson.ftgo.orderservice.domain;
 
 import io.micrometer.core.instrument.MeterRegistry;
 import net.chrisrichardson.ftgo.consumerservice.api.ConsumerValidation;
+import net.chrisrichardson.ftgo.courierservice.api.delivery.CourierAssignment;
 import net.chrisrichardson.ftgo.domain.*;
 import net.chrisrichardson.ftgo.restaurantservice.catalog.RestaurantCatalog;
 import org.springframework.beans.factory.annotation.Value;
@@ -15,25 +16,17 @@ import java.util.Optional;
 @Configuration
 @Import(DomainConfiguration.class)
 public class OrderConfiguration {
-  // TODO move to framework
-  @Bean
-  public CourierAssignmentStrategy courierAssignmentStrategy() {
-    return new DistanceOptimizedCourierAssignmentStrategy();
-  }
-
   @Bean
   public OrderService orderService(RestaurantCatalog restaurantCatalog,
                                    OrderRepository orderRepository,
                                    Optional<MeterRegistry> meterRegistry,
                                    ConsumerValidation consumerValidation,
-                                   CourierRepository courierRepository,
-                                   CourierAssignmentStrategy courierAssignmentStrategy) {
+                                   CourierAssignment courierAssignment) {
     return new OrderService(orderRepository,
             restaurantCatalog,
             meterRegistry,
             consumerValidation,
-            courierRepository,
-            courierAssignmentStrategy);
+            courierAssignment);
   }
 
   @Bean
