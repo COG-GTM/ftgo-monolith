@@ -3,6 +3,7 @@ package net.chrisrichardson.ftgo.orderservice.domain;
 import io.micrometer.core.instrument.MeterRegistry;
 import net.chrisrichardson.ftgo.consumerservice.api.ConsumerValidation;
 import net.chrisrichardson.ftgo.domain.*;
+import net.chrisrichardson.ftgo.restaurantservice.catalog.RestaurantCatalog;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.actuate.autoconfigure.metrics.MeterRegistryCustomizer;
 import org.springframework.context.annotation.Bean;
@@ -21,14 +22,14 @@ public class OrderConfiguration {
   }
 
   @Bean
-  public OrderService orderService(RestaurantRepository restaurantRepository,
+  public OrderService orderService(RestaurantCatalog restaurantCatalog,
                                    OrderRepository orderRepository,
                                    Optional<MeterRegistry> meterRegistry,
                                    ConsumerValidation consumerValidation,
                                    CourierRepository courierRepository,
                                    CourierAssignmentStrategy courierAssignmentStrategy) {
     return new OrderService(orderRepository,
-            restaurantRepository,
+            restaurantCatalog,
             meterRegistry,
             consumerValidation,
             courierRepository,

@@ -1,9 +1,12 @@
 package net.chrisrichardson.ftgo.orderservice.domain;
 
 import io.micrometer.core.instrument.MeterRegistry;
+import net.chrisrichardson.ftgo.common.Address;
 import net.chrisrichardson.ftgo.consumerservice.api.ConsumerValidation;
 import net.chrisrichardson.ftgo.domain.*;
 import net.chrisrichardson.ftgo.orderservice.web.MenuItemIdAndQuantity;
+import net.chrisrichardson.ftgo.restaurantservice.catalog.RestaurantCatalog;
+import net.chrisrichardson.ftgo.restaurantservice.catalog.RestaurantSnapshot;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.transaction.annotation.Transactional;
@@ -21,7 +24,7 @@ public class OrderService {
 
   private OrderRepository orderRepository;
 
-  private RestaurantRepository restaurantRepository;
+  private RestaurantCatalog restaurantCatalog;
 
   private Optional<MeterRegistry> meterRegistry;
 
@@ -30,14 +33,14 @@ public class OrderService {
   private CourierAssignmentStrategy courierAssignmentStrategy;
 
   public OrderService(OrderRepository orderRepository,
-                      RestaurantRepository restaurantRepository,
+                      RestaurantCatalog restaurantCatalog,
                       Optional<MeterRegistry> meterRegistry,
                       ConsumerValidation consumerValidation,
                       CourierRepository courierRepository,
                       CourierAssignmentStrategy courierAssignmentStrategy) {
 
     this.orderRepository = orderRepository;
-    this.restaurantRepository = restaurantRepository;
+    this.restaurantCatalog = restaurantCatalog;
     this.meterRegistry = meterRegistry;
     this.consumerValidation = consumerValidation;
     this.courierRepository = courierRepository;
@@ -47,13 +50,12 @@ public class OrderService {
   @Transactional
   public Order createOrder(long consumerId, long restaurantId,
                            List<MenuItemIdAndQuantity> lineItems) {
-    Restaurant restaurant = restaurantRepository.findById(restaurantId)
+    RestaurantSnapshot restaurant = restaurantCatalog.findById(restaurantId)
             .orElseThrow(() -> new RestaurantNotFoundException(restaurantId));
-
 
     List<OrderLineItem> orderLineItems = makeOrderLineItems(lineItems, restaurant);
 
-    Order order = new Order(consumerId, restaurant, orderLineItems);
+    Order order = new Order(consumerId, restaurantId, orderLineItems);
 
     consumerValidation.validateOrderForConsumer(consumerId, order.getOrderTotal());
 
@@ -68,9 +70,10 @@ public class OrderService {
     return order;
   }
 
-  private List<OrderLineItem> makeOrderLineItems(List<MenuItemIdAndQuantity> lineItems, Restaurant restaurant) {
+  private List<OrderLineItem> makeOrderLineItems(List<MenuItemIdAndQuantity> lineItems, RestaurantSnapshot restaurant) {
     return lineItems.stream().map(li -> {
-      MenuItem om = restaurant.findMenuItem(li.getMenuItemId()).orElseThrow(() -> new InvalidMenuItemIdException(li.getMenuItemId()));
+      RestaurantSnapshot.MenuItem om = restaurant.findMenuItem(li.getMenuItemId())
+              .orElseThrow(() -> new InvalidMenuItemIdException(li.getMenuItemId()));
       return new OrderLineItem(li.getMenuItemId(), om.getName(), om.getPrice(), li.getQuantity());
     }).collect(toList());
   }
@@ -99,11 +102,15 @@ public class OrderService {
 
   public void scheduleDelivery(Order order, LocalDateTime readyBy) {
     List<Courier> couriers = courierRepository.findAllAvailable();
-    Courier courier = courierAssignmentStrategy.assignCourier(couriers, order);
+    Address pickupAddress = Optional.ofNullable(order.getRestaurantId())
+            .flatMap(restaurantCatalog::findById)
+            .map(RestaurantSnapshot::getPickupAddress)
+            .orElse(null);
+    Courier courier = courierAssignmentStrategy.assignCourier(couriers, pickupAddress);
 
     courier.addAction(Action.makePickup(order));
 
-    LocalDateTime estimatedDeliveryTime = estimateDeliveryTime(courier, order, readyBy);
+    LocalDateTime estimatedDeliveryTime = estimateDeliveryTime(courier, pickupAddress, readyBy);
     courier.addAction(Action.makeDropoff(order, estimatedDeliveryTime));
 
     order.schedule(courier);
@@ -114,15 +121,12 @@ public class OrderService {
     meterRegistry.ifPresent(mr -> mr.counter("courier_assignments").increment());
   }
 
-  private LocalDateTime estimateDeliveryTime(Courier courier, Order order, LocalDateTime readyBy) {
-    if (courier.hasLocation() && order.getRestaurant() != null
-            && order.getRestaurant().getAddress() != null
-            && order.getRestaurant().getAddress().getLatitude() != null) {
+  private LocalDateTime estimateDeliveryTime(Courier courier, Address pickupAddress, LocalDateTime readyBy) {
+    if (courier.hasLocation() && pickupAddress != null && pickupAddress.getLatitude() != null) {
 
       double pickupDistance = DistanceOptimizedCourierAssignmentStrategy.haversineDistance(
               courier.getCurrentLatitude(), courier.getCurrentLongitude(),
-              order.getRestaurant().getAddress().getLatitude(),
-              order.getRestaurant().getAddress().getLongitude());
+              pickupAddress.getLatitude(), pickupAddress.getLongitude());
 
       long pickupMinutes = (long) DistanceOptimizedCourierAssignmentStrategy.estimateDeliveryMinutes(pickupDistance);
       LocalDateTime pickupArrival = LocalDateTime.now().plusMinutes(pickupMinutes);

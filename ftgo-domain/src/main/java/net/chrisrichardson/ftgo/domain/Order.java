@@ -29,7 +29,11 @@ public class Order {
 
   private Long consumerId;
 
+  @Column(name = "restaurant_id")
+  private Long restaurantId;
+
   @ManyToOne(fetch = FetchType.LAZY)
+  @JoinColumn(name = "restaurant_id", insertable = false, updatable = false)
   private Restaurant restaurant;
 
   @Embedded
@@ -59,8 +63,13 @@ public class Order {
   }
 
   public Order(long consumerId, Restaurant restaurant, List<OrderLineItem> orderLineItems) {
-    this.consumerId = consumerId;
+    this(consumerId, restaurant == null ? null : restaurant.getId(), orderLineItems);
     this.restaurant = restaurant;
+  }
+
+  public Order(long consumerId, Long restaurantId, List<OrderLineItem> orderLineItems) {
+    this.consumerId = consumerId;
+    this.restaurantId = restaurantId;
     this.orderLineItems = new OrderLineItems(orderLineItems);
     this.orderState = APPROVED;
   }
@@ -127,6 +136,10 @@ public class Order {
 
   public Restaurant getRestaurant() {
     return restaurant;
+  }
+
+  public Long getRestaurantId() {
+    return restaurantId;
   }
 
   public Long getConsumerId() {
@@ -197,4 +210,3 @@ public class Order {
     }
   }
 }
-
