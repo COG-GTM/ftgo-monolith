@@ -128,6 +128,12 @@ public class OrderControllerSecurityTest {
   }
 
   @Test
+  public void shouldNotApplyOrderAuthenticationToOtherPaths() throws Exception {
+    mockMvc.perform(get("/not-an-order-path").with(httpBasic("test-consumer", "wrong")))
+            .andExpect(status().isNotFound());
+  }
+
+  @Test
   public void shouldAuthenticateConfiguredUserWithHttpBasic() throws Exception {
     String password = securityProperties.getUsers().get(0).getPassword().substring("{noop}".length());
     mockMvc.perform(get("/orders/" + ORDER_ID).with(httpBasic("test-consumer", password)))

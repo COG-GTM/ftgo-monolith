@@ -28,14 +28,15 @@ public class OrderSecurityConfiguration extends WebSecurityConfigurerAdapter {
   @Override
   protected void configure(HttpSecurity http) throws Exception {
     http
+            .requestMatchers().mvcMatchers("/orders", "/orders/**")
+            .and()
             .csrf().disable()
             .sessionManagement().sessionCreationPolicy(SessionCreationPolicy.STATELESS)
             .and()
             .httpBasic()
             .and()
             .authorizeRequests()
-            .mvcMatchers("/orders", "/orders/**").authenticated()
-            .anyRequest().permitAll();
+            .anyRequest().authenticated();
   }
 
   @Bean
