@@ -19,7 +19,8 @@ public class EndToEndTests extends AbstractEndToEndTests  {
 
   @Override
   public String getOrderApiUsername() {
-    return System.getenv("FTGO_E2E_ADMIN_USERNAME");
+    String username = System.getenv("FTGO_E2E_ADMIN_USERNAME");
+    return username == null || username.isEmpty() ? "e2e-admin" : username;
   }
 
   @Override
