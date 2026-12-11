@@ -5,9 +5,15 @@ import net.chrisrichardson.ftgo.common.MoneyModule;
 import net.chrisrichardson.ftgo.domain.OrderRepository;
 import net.chrisrichardson.ftgo.orderservice.OrderDetailsMother;
 import net.chrisrichardson.ftgo.orderservice.domain.OrderService;
+import net.chrisrichardson.ftgo.orderservice.web.security.FtgoRole;
+import net.chrisrichardson.ftgo.orderservice.web.security.FtgoUser;
+import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
 import org.springframework.http.converter.json.MappingJackson2HttpMessageConverter;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.web.method.annotation.AuthenticationPrincipalArgumentResolver;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.test.web.servlet.setup.StandaloneMockMvcBuilder;
 
@@ -25,12 +31,20 @@ public class OrderControllerTest {
   private OrderService orderService;
   private OrderRepository orderRepository;
   private OrderController orderController;
+  private final FtgoUser orderOwner = new FtgoUser("consumer", "unused", FtgoRole.CONSUMER, OrderDetailsMother.CONSUMER_ID);
 
   @Before
   public void setUp() throws Exception {
     orderService = mock(OrderService.class);
     orderRepository = mock(OrderRepository.class);
     orderController = new OrderController(orderService, orderRepository);
+    SecurityContextHolder.getContext().setAuthentication(
+            new UsernamePasswordAuthenticationToken(orderOwner, null, orderOwner.getAuthorities()));
+  }
+
+  @After
+  public void tearDown() {
+    SecurityContextHolder.clearContext();
   }
 
 
@@ -68,7 +82,9 @@ public class OrderControllerTest {
     ObjectMapper objectMapper = new ObjectMapper();
     objectMapper.registerModule(new MoneyModule());
     MappingJackson2HttpMessageConverter converter = new MappingJackson2HttpMessageConverter(objectMapper);
-    return MockMvcBuilders.standaloneSetup(controllers).setMessageConverters(converter);
+    return MockMvcBuilders.standaloneSetup(controllers)
+            .setMessageConverters(converter)
+            .setCustomArgumentResolvers(new AuthenticationPrincipalArgumentResolver());
   }
 
 }
