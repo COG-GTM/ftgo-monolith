@@ -20,6 +20,7 @@ import net.chrisrichardson.ftgo.orderservice.api.web.ReviseOrderRequest;
 import net.chrisrichardson.ftgo.restaurantservice.events.CreateRestaurantRequest;
 import net.chrisrichardson.ftgo.restaurantservice.events.MenuItemDTO;
 import net.chrisrichardson.ftgo.restaurantservice.events.RestaurantMenuDTO;
+import org.junit.Before;
 import org.junit.BeforeClass;
 import org.junit.Test;
 
@@ -86,6 +87,11 @@ public abstract class AbstractEndToEndTests {
             (aClass, s) -> objectMapper
     ));
 
+  }
+
+  @Before
+  public void authenticateAsOrderApiUser() {
+    RestAssured.authentication = RestAssured.preemptive().basic(getOrderApiUsername(), getOrderApiPassword());
   }
 
   @Test
@@ -384,4 +390,12 @@ public abstract class AbstractEndToEndTests {
   public abstract String getHost();
 
   public abstract int getApplicationPort();
+
+  /**
+   * An ADMIN account configured through {@code ftgo.security.users}, since the test creates the
+   * consumers, restaurants and couriers whose orders it drives.
+   */
+  public abstract String getOrderApiUsername();
+
+  public abstract String getOrderApiPassword();
 }

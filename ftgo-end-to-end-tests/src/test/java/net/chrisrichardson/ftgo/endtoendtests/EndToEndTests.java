@@ -16,4 +16,14 @@ public class EndToEndTests extends AbstractEndToEndTests  {
   public int getApplicationPort() {
     return applicationPort;
   }
+
+  @Override
+  public String getOrderApiUsername() {
+    return System.getenv("FTGO_E2E_ADMIN_USERNAME");
+  }
+
+  @Override
+  public String getOrderApiPassword() {
+    return System.getenv("FTGO_E2E_ADMIN_PASSWORD");
+  }
 }
