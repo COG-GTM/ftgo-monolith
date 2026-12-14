@@ -29,7 +29,7 @@ public class ApiTrackingAuthInterceptor implements HandlerInterceptor {
     }
 
     String authHeader = request.getHeader(HttpHeaders.AUTHORIZATION);
-    if (authHeader == null || !authHeader.startsWith(BEARER_PREFIX)) {
+    if (authHeader == null || !authHeader.regionMatches(true, 0, BEARER_PREFIX, 0, BEARER_PREFIX.length())) {
       rejectUnauthorized(response);
       return false;
     }
