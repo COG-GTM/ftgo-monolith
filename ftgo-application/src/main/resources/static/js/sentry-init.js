@@ -26,7 +26,9 @@
             triggerLabel: 'Report a bug',
             formTitle: 'Report a bug',
             submitButtonLabel: 'Send bug report',
-            enableScreenshot: false
+            enableScreenshot: false,
+            showName: false,
+            showEmail: false
           })
         ],
         tracesSampleRate: 0.0,
