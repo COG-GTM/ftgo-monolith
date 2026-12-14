@@ -40,7 +40,7 @@ public class ApiTrackingInterceptor implements HandlerInterceptor {
             correlationId,
             request.getMethod(),
             request.getRequestURI(),
-            request.getQueryString(),
+            redactQueryString(request.getQueryString()),
             request.getRemoteAddr(),
             request.getHeader("User-Agent")
     );
@@ -65,7 +65,7 @@ public class ApiTrackingInterceptor implements HandlerInterceptor {
       long durationMs = System.currentTimeMillis() - startTime;
 
       if (ex != null) {
-        logEntry.complete(response.getStatus(), durationMs, ex.getMessage());
+        logEntry.complete(response.getStatus(), durationMs, ex.getClass().getSimpleName());
       } else {
         logEntry.complete(response.getStatus(), durationMs);
       }
@@ -83,5 +83,25 @@ public class ApiTrackingInterceptor implements HandlerInterceptor {
     }
 
     MDC.remove("correlationId");
+  }
+
+  static String redactQueryString(String queryString) {
+    if (queryString == null || queryString.isEmpty()) {
+      return queryString;
+    }
+    String[] pairs = queryString.split("&");
+    StringBuilder redacted = new StringBuilder();
+    for (int i = 0; i < pairs.length; i++) {
+      if (i > 0) {
+        redacted.append('&');
+      }
+      int eqIdx = pairs[i].indexOf('=');
+      if (eqIdx >= 0) {
+        redacted.append(pairs[i], 0, eqIdx).append("=[REDACTED]");
+      } else if (!pairs[i].isEmpty()) {
+        redacted.append(pairs[i]).append("=[REDACTED]");
+      }
+    }
+    return redacted.toString();
   }
 }
