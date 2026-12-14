@@ -102,4 +102,30 @@ public class ApiTrackingSecurityTest {
     assertNull(ApiTrackingInterceptor.redactQueryString(null));
     assertEquals("", ApiTrackingInterceptor.redactQueryString(""));
   }
+
+  @Test
+  public void allowsCaseInsensitiveBearerScheme() throws Exception {
+    ApiTrackingAuthInterceptor interceptor = new ApiTrackingAuthInterceptor("secret-operator-token");
+    MockHttpServletRequest request = new MockHttpServletRequest("GET", "/api/tracking/logs");
+    request.addHeader(HttpHeaders.AUTHORIZATION, "bearer secret-operator-token");
+    MockHttpServletResponse response = new MockHttpServletResponse();
+
+    boolean allowed = interceptor.preHandle(request, response, new Object());
+
+    assertTrue(allowed);
+    assertEquals(200, response.getStatus());
+  }
+
+  @Test
+  public void capsRedactedQueryStringAtColumnLimit() {
+    StringBuilder query = new StringBuilder();
+    for (int i = 0; i < 400; i++) {
+      if (i > 0) {
+        query.append('&');
+      }
+      query.append('k').append(i).append("=1");
+    }
+    String redacted = ApiTrackingInterceptor.redactQueryString(query.toString());
+    assertEquals(ApiTrackingInterceptor.MAX_QUERY_STRING_LENGTH, redacted.length());
+  }
 }

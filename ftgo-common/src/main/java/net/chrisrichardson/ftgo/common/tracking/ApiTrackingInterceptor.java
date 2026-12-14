@@ -85,6 +85,8 @@ public class ApiTrackingInterceptor implements HandlerInterceptor {
     MDC.remove("correlationId");
   }
 
+  static final int MAX_QUERY_STRING_LENGTH = 2048;
+
   static String redactQueryString(String queryString) {
     if (queryString == null || queryString.isEmpty()) {
       return queryString;
@@ -100,6 +102,9 @@ public class ApiTrackingInterceptor implements HandlerInterceptor {
         redacted.append(pairs[i], 0, eqIdx).append("=[REDACTED]");
       } else if (!pairs[i].isEmpty()) {
         redacted.append(pairs[i]).append("=[REDACTED]");
+      }
+      if (redacted.length() >= MAX_QUERY_STRING_LENGTH) {
+        return redacted.substring(0, MAX_QUERY_STRING_LENGTH);
       }
     }
     return redacted.toString();
