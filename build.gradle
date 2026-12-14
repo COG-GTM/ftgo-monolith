@@ -40,4 +40,13 @@ subprojects {
 
     }
 
+    pluginManager.withPlugin("io.spring.dependency-management") {
+        dependencyManagement {
+            dependencies {
+                dependency 'org.springframework.plugin:spring-plugin-core:2.0.0.RELEASE'
+                dependency 'org.springframework.plugin:spring-plugin-metadata:2.0.0.RELEASE'
+            }
+        }
+    }
+
 }
