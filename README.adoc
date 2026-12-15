@@ -28,8 +28,6 @@ docker run -d --name ftgo-mysql --platform linux/amd64 -p 127.0.0.1:3306:3306 \
   -e MYSQL_ROOT_PASSWORD=rootpassword -e MYSQL_USER=mysqluser -e MYSQL_PASSWORD=mysqlpw \
   -v "$PWD/mysql/schema.sql:/docker-entrypoint-initdb.d/schema.sql" mysql:5.7
 ----
-+
-On an older Docker, `docker-compose up -d --build mysql` does the same.
 
 2. Once MySQL accepts connections, create the schema with Flyway:
 +
@@ -45,7 +43,7 @@ On an older Docker, `docker-compose up -d --build mysql` does the same.
 
 4. Check it is up: `curl http://localhost:8081/actuator/health` returns `{"status":"UP"}`, and the API docs are at http://localhost:8081/swagger-ui.html.
 
-Both the Flyway task and the application connect to MySQL on `localhost`; set `DOCKER_HOST_IP` to use another host.
+Both the Flyway task and the application connect to MySQL on `localhost`. To use a MySQL server on another host, set `DOCKER_HOST_IP` to that host; its port 3306 must then be reachable from this machine, so the `127.0.0.1` port binding above does not apply.
 
 == Test
 
