@@ -6,7 +6,7 @@ It's used to illustrate how to refactor a monolithic application to services.
 == Prerequisites
 
 * JDK 8 (the Gradle 4.10.2 wrapper and Spring Boot 2.0 build target Java 8; set `JAVA_HOME` to a JDK 8)
-* Docker (for MySQL)
+* Docker (for MySQL; on ARM64 hosts it needs amd64 emulation, which Docker Desktop includes)
 * Ports 3306 (MySQL) and 8081 (application) free
 
 == Build
@@ -43,7 +43,7 @@ docker run -d --name ftgo-mysql --platform linux/amd64 -p 127.0.0.1:3306:3306 \
 
 4. Check it is up: `curl http://localhost:8081/actuator/health` returns `{"status":"UP"}`, and the API docs are at http://localhost:8081/swagger-ui.html.
 
-Both the Flyway task and the application connect to MySQL on `localhost`. To use a MySQL server on another host, set `DOCKER_HOST_IP` to that host; its port 3306 must then be reachable from this machine, so the `127.0.0.1` port binding above does not apply.
+Both the Flyway task and the application connect to MySQL on `DOCKER_HOST_IP`, or `localhost` when it is unset. Leave it unset for these steps: `set-env.sh` sets it to the machine's hostname, which the `127.0.0.1`-bound container does not listen on.
 
 == Test
 
