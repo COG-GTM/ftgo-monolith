@@ -24,7 +24,7 @@ NOTE: `./gradlew assemble` for the whole project currently fails: `ftgo-end-to-e
 1. Start MySQL. `mysql/Dockerfile` uses `mysql:5.7.13`, whose old image manifest current Docker versions can no longer pull (`invalid checksum digest format`), so start a `mysql:5.7` container with the same settings and init script:
 +
 ----
-docker run -d --name ftgo-mysql -p 3306:3306 \
+docker run -d --name ftgo-mysql --platform linux/amd64 -p 127.0.0.1:3306:3306 \
   -e MYSQL_ROOT_PASSWORD=rootpassword -e MYSQL_USER=mysqluser -e MYSQL_PASSWORD=mysqlpw \
   -v "$PWD/mysql/schema.sql:/docker-entrypoint-initdb.d/schema.sql" mysql:5.7
 ----
@@ -40,7 +40,7 @@ On an older Docker, `docker-compose up -d --build mysql` does the same.
 3. Start the application:
 +
 ----
-java -jar ftgo-application/build/libs/ftgo-application.jar --server.port=8081
+"$JAVA_HOME/bin/java" -jar ftgo-application/build/libs/ftgo-application.jar --server.port=8081 --server.address=127.0.0.1
 ----
 
 4. Check it is up: `curl http://localhost:8081/actuator/health` returns `{"status":"UP"}`, and the API docs are at http://localhost:8081/swagger-ui.html.
