@@ -3,6 +3,58 @@
 This is the monolithic version of the https://github.com/microservices-patterns/ftgo-application[FTGO application] from my book https://microservices.io/book[Microservices patterns].
 It's used to illustrate how to refactor a monolithic application to services.
 
+== Prerequisites
+
+* JDK 8 (the Gradle 4.10.2 wrapper and Spring Boot 2.0 build target Java 8; set `JAVA_HOME` to a JDK 8)
+* Docker (for MySQL; on ARM64 hosts it needs amd64 emulation, which Docker Desktop includes)
+* Ports 3306 (MySQL) and 8081 (application) free
+
+== Build
+
+Build the application jar (written to `ftgo-application/build/libs/ftgo-application.jar`):
+
+----
+./gradlew :ftgo-application:assemble
+----
+
+NOTE: `./gradlew assemble` for the whole project currently fails: `ftgo-end-to-end-tests-common` needs `io.eventuate.util:eventuate-util-test:0.1.0.RELEASE`, which was only published to the retired Bintray repository.
+
+== Run
+
+1. Start MySQL. `mysql/Dockerfile` uses `mysql:5.7.13`, whose old image manifest current Docker versions can no longer pull (`invalid checksum digest format`), so start a `mysql:5.7` container with the same settings and init script:
++
+----
+docker run -d --name ftgo-mysql --platform linux/amd64 -p 127.0.0.1:3306:3306 \
+  -e MYSQL_ROOT_PASSWORD=rootpassword -e MYSQL_USER=mysqluser -e MYSQL_PASSWORD=mysqlpw \
+  -v "$PWD/mysql/schema.sql:/docker-entrypoint-initdb.d/schema.sql" mysql:5.7
+----
+
+2. Once MySQL accepts connections, create the schema with Flyway:
++
+----
+./gradlew :ftgo-flyway:flywayMigrate
+----
+
+3. Start the application:
++
+----
+"$JAVA_HOME/bin/java" -jar ftgo-application/build/libs/ftgo-application.jar --server.port=8081 --server.address=127.0.0.1
+----
+
+4. Check it is up: `curl http://localhost:8081/actuator/health` returns `{"status":"UP"}`, and the API docs are at http://localhost:8081/swagger-ui.html.
+
+Both the Flyway task and the application connect to MySQL on `DOCKER_HOST_IP`, or `localhost` when it is unset. Leave it unset for these steps: `set-env.sh` sets it to the machine's hostname, which the `127.0.0.1`-bound container does not listen on.
+
+== Test
+
+Run the unit tests:
+
+----
+./gradlew :ftgo-common:test :ftgo-domain:test :ftgo-order-service:test
+----
+
+The `ftgo-application` tests, the end-to-end tests and the full CI pipeline (`./build-and-test-all.sh`, run by CircleCI) depend on `ftgo-end-to-end-tests-common`, so they hit the same missing Bintray dependency as the full build.
+
 ## Learn more
 
 You can learn more by reading the https://microservices.io/refactoring/index.html[Refactoring section of microservices.io] or chapter 13 of my https://microservices.io/book[book]
