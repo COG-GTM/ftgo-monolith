@@ -82,8 +82,8 @@ public class GlobalExceptionHandler {
   @ExceptionHandler(HttpMessageNotReadableException.class)
   public ResponseEntity<ErrorResponse> handleHttpMessageNotReadable(
           HttpMessageNotReadableException ex, HttpServletRequest request) {
-    logger.warn("Malformed or unreadable request body on {} {}: {}",
-            request.getMethod(), request.getRequestURI(), ex.getMostSpecificCause().getMessage());
+    logger.warn("Malformed or unreadable request body on {} {} ({})",
+            request.getMethod(), request.getRequestURI(), ex.getMostSpecificCause().getClass().getSimpleName());
     ErrorResponse error = new ErrorResponse(
             HttpStatus.BAD_REQUEST.value(), "Bad Request",
             "Malformed or unreadable request body",
