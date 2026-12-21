@@ -22,6 +22,7 @@ subprojects {
     targetCompatibility = '1.8'
 
     group = "net.chrisrichardson.ftgo"
+    ext['jackson.version'] = jacksonVersion
 
     repositories {
         mavenCentral()
@@ -38,6 +39,14 @@ subprojects {
             url "${project.rootDir}/build/repo"
         }
 
+    }
+
+    configurations.all {
+        resolutionStrategy.eachDependency { DependencyResolveDetails details ->
+            if (details.requested.group in ['com.fasterxml.jackson.core', 'com.fasterxml.jackson.datatype', 'com.fasterxml.jackson.module']) {
+                details.useVersion jacksonVersion
+            }
+        }
     }
 
 }
