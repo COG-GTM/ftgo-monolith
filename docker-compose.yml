@@ -15,7 +15,7 @@ services:
     depends_on:
       - mysql
     environment:
-      SPRING_DATASOURCE_URL: jdbc:mysql://mysql/ftgo
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql/ftgo?sslMode=${FTGO_DB_SSL_MODE:-VERIFY_IDENTITY}&allowPublicKeyRetrieval=${FTGO_DB_ALLOW_PUBLIC_KEY_RETRIEVAL:-false}
       SPRING_DATASOURCE_USERNAME: mysqluser
       SPRING_DATASOURCE_PASSWORD: mysqlpw
       SPRING_DATASOURCE_DRIVER_CLASS_NAME: com.mysql.jdbc.Driver
