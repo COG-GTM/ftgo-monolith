@@ -1,5 +1,6 @@
 package net.chrisrichardson.ftgo.common;
 
+import com.fasterxml.jackson.core.exc.StreamConstraintsException;
 import com.fasterxml.jackson.databind.JsonMappingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.apache.commons.lang.builder.EqualsBuilder;
@@ -84,6 +85,24 @@ public class MoneySerializationTest {
       jsonMappingException = e;
     }
     Assert.notNull(jsonMappingException);
+  }
+
+  @Test
+  public void shouldRejectDeeplyNestedJson() throws IOException {
+    int depth = 1500;
+    StringBuilder sb = new StringBuilder(depth * 2);
+    for (int i = 0; i < depth; i++) {
+      sb.append('[');
+    }
+    for (int i = 0; i < depth; i++) {
+      sb.append(']');
+    }
+    try {
+      objectMapper.readTree(sb.toString());
+      fail("expected StreamConstraintsException for deeply nested JSON");
+    } catch (StreamConstraintsException e) {
+      Assert.isTrue(e.getMessage().contains("depth"), "Expected nesting depth constraint message");
+    }
   }
 
 
