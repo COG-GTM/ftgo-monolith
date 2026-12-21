@@ -3,7 +3,7 @@ plugins {
 }
 
 flyway {
-    url = "jdbc:mysql://${System.getenv('DOCKER_HOST_IP') ?: 'localhost'}/ftgo?useSSL=false"
+    url = "jdbc:mysql://${System.getenv('DOCKER_HOST_IP') ?: 'localhost'}/ftgo?useSSL=${System.getenv('FTGO_DB_USE_SSL') ?: 'true'}&requireSSL=${System.getenv('FTGO_DB_REQUIRE_SSL') ?: 'true'}&allowPublicKeyRetrieval=${System.getenv('FTGO_DB_ALLOW_PUBLIC_KEY_RETRIEVAL') ?: 'false'}"
     user = 'root'
     password = 'rootpassword'
     schemas = ['ftgo']
