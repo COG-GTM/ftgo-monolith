@@ -5,7 +5,18 @@ set -euo pipefail
 : "${MYSQL_PASSWORD:?MYSQL_PASSWORD must be set}"
 : "${MYSQL_ROOT_PASSWORD:?MYSQL_ROOT_PASSWORD must be set}"
 
-kubectl create secret generic ftgo-db-secret \
-  --from-literal=username="${MYSQL_USER}" \
-  --from-literal=password="${MYSQL_PASSWORD}" \
-  --from-literal=root-password="${MYSQL_ROOT_PASSWORD}"
+b64() {
+  printf '%s' "$1" | base64 | tr -d '\n'
+}
+
+kubectl apply -f - <<EOF
+apiVersion: v1
+kind: Secret
+metadata:
+  name: ftgo-db-secret
+type: Opaque
+data:
+  username: $(b64 "${MYSQL_USER}")
+  password: $(b64 "${MYSQL_PASSWORD}")
+  root-password: $(b64 "${MYSQL_ROOT_PASSWORD}")
+EOF
