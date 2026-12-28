@@ -16,7 +16,7 @@ metadata:
   name: ftgo-db-secret
 type: Opaque
 data:
-  username: $(b64 "${MYSQL_USER}")
-  password: $(b64 "${MYSQL_PASSWORD}")
-  root-password: $(b64 "${MYSQL_ROOT_PASSWORD}")
+  username: "$(b64 "${MYSQL_USER}")"
+  password: "$(b64 "${MYSQL_PASSWORD}")"
+  root-password: "$(b64 "${MYSQL_ROOT_PASSWORD}")"
 EOF
