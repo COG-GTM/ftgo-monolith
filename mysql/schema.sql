@@ -1,2 +1,3 @@
-create database ftgo;
-GRANT ALL PRIVILEGES ON ftgo.* TO 'mysqluser'@'%' WITH GRANT OPTION;
+CREATE DATABASE IF NOT EXISTS ftgo;
+GRANT SELECT, INSERT, UPDATE, DELETE ON ftgo.* TO 'mysqluser'@'%';
+FLUSH PRIVILEGES;
