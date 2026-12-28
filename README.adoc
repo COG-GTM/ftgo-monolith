@@ -29,16 +29,17 @@ docker run -d --name ftgo-mysql --platform linux/amd64 -p 127.0.0.1:3306:3306 \
   -v "$PWD/mysql/schema.sql:/docker-entrypoint-initdb.d/schema.sql" mysql:5.7
 ----
 
-2. Once MySQL accepts connections, create the schema with Flyway:
+2. Once MySQL accepts connections, create the schema with Flyway (passing the MySQL root password via `FLYWAY_PASSWORD` or `MYSQL_ROOT_PASSWORD`):
 +
 ----
-./gradlew :ftgo-flyway:flywayMigrate
+MYSQL_ROOT_PASSWORD=rootpassword ./gradlew :ftgo-flyway:flywayMigrate
 ----
 
-3. Start the application:
+3. Start the application with the database credentials supplied via environment variables:
 +
 ----
-"$JAVA_HOME/bin/java" -jar ftgo-application/build/libs/ftgo-application.jar --server.port=8081 --server.address=127.0.0.1
+SPRING_DATASOURCE_USERNAME=mysqluser SPRING_DATASOURCE_PASSWORD=mysqlpw \
+  "$JAVA_HOME/bin/java" -jar ftgo-application/build/libs/ftgo-application.jar --server.port=8081 --server.address=127.0.0.1
 ----
 
 4. Check it is up: `curl http://localhost:8081/actuator/health` returns `{"status":"UP"}`, and the API docs are at http://localhost:8081/swagger-ui.html.
