@@ -47,8 +47,8 @@ public class WaitForMySql extends DefaultTask {
         System.out.println("Trying to connect...");
 
         String datasourceUrl = getenv("SPRING_DATASOURCE_URL", () -> String.format("jdbc:mysql://%s/ftgo", getenv("DOCKER_HOST_IP", "localhost")));
-        String datasourceUsername = getenv("SPRING_DATASOURCE_USERNAME", "mysqluser");
-        String datasourcePassword = getenv("SPRING_DATASOURCE_PASSWORD", "mysqlpw");
+        String datasourceUsername = getenv("SPRING_DATASOURCE_USERNAME", () -> getenv("MYSQL_USER", ""));
+        String datasourcePassword = getenv("SPRING_DATASOURCE_PASSWORD", () -> getenv("MYSQL_PASSWORD", ""));
 
         connection = DriverManager.getConnection(datasourceUrl, datasourceUsername, datasourcePassword);
 
